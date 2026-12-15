@@ -82,13 +82,6 @@
   $$(".ornament-rule").forEach(function (rule) {
     onceInView(rule, function () {
       rule.classList.add("is-lit");
-      setTimeout(function () {
-        var r = rule.getBoundingClientRect();
-        if (!FX.burst || r.bottom < 0 || r.top > window.innerHeight) return;
-        var l = $(".orn-l", rule).getBoundingClientRect(), rr = $(".orn-r", rule).getBoundingClientRect();
-        FX.burst(l.left + l.width * 0.12, l.top);
-        FX.burst(rr.right - rr.width * 0.12, rr.top);
-      }, 1250);
     });
   });
 
@@ -147,11 +140,11 @@
     data.forEach(function (d, i) {
       var item = document.createElement("article");
       item.className = "fx-item"; item.inert = true;
-      var k = document.createElement("p"); k.className = "fx-kicker"; k.textContent = "Effect " + d.num;
+      
       var h = document.createElement("h3"); h.textContent = d.name;
       var p = document.createElement("p"); p.textContent = d.desc;
       var a = d.link.cloneNode(true);
-      item.append(k, h, p, a);
+      item.append(h, p, a);
       itemsBox.appendChild(item);
       var b = document.createElement("button");
       b.type = "button"; b.className = "fx-step"; b.textContent = pad(i + 1); b.setAttribute("aria-label", d.name);

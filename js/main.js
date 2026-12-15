@@ -59,58 +59,96 @@
   });
   window.addEventListener("resize", function () { if (window.innerWidth > 860 && !menu.hidden) setMenu(false); });
 
-  /* ---------- Hero: cinematic sparkular show ----------
-     Opening: a gold shell bursts behind the headline, then four
-     sparkular fountains build to full height with rising embers
-     and a warm light bloom. The show lasts ~9 s and stops (no
-     perpetual loop). It fires again briefly when the visitor
-     returns to the top or points at "Plan Your Event". */
+  /* ---------- Hero: fireworks show ----------
+     On every load, rockets rise and burst at random places in the
+     open sky around the headline (never on top of the text), in a
+     random order of gold peonies, willows, rings and white crackle.
+     Two slim, low sparkular fountains glow at the edges. The show
+     lasts ~10 s and then stops. A few shells fire again when the
+     visitor returns to the top or points at "Plan Your Event". */
   (function heroShow() {
     var cv = $("[data-fountains]");
     if (!cv || REDUCED) return;
-    var hero = cv.parentNode;
+    var hero = cv.parentNode, content = $(".hero-content", hero);
     var bloom = document.createElement("div");
     bloom.className = "hero-bloom"; bloom.setAttribute("aria-hidden", "true");
     hero.insertBefore(bloom, cv);
 
-    var s = sizeCanvas(cv), parts = [], running = false, visible = true, opened = false;
-    var t0 = performance.now(), showStart = t0 + 450, showEnd = t0 + 9500, level = 0, flash = 0, MAX = 2600;
+    var s = sizeCanvas(cv), parts = [], queue = [], running = false, visible = true;
+    var t0 = performance.now(), fountainEnd = t0 + 9000, flash = 0, MAX = 2200;
+    var COLORS = [
+      [255, 204, 112], [255, 214, 140], [255, 241, 210], [255, 196, 96],   // golds and champagne
+      [255, 236, 200], [242, 163, 122], [255, 176, 80]                    // warm white, rose gold, amber
+    ];
     window.addEventListener("resize", function () { s = sizeCanvas(cv); });
     var mobile = function () { return s.w < 720; };
 
-    function shell(x, y, n, speed) {
-      for (var i = 0; i < n; i++) {
-        var a = (i / n) * 6.283 + rand(-0.04, 0.04), v = rand(0.55, 1) * speed;
-        parts.push({ k: 2, x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: rand(0.008, 0.013), r: rand(1, 1.9) });
-      }
-      for (var j = 0; j < n / 3; j++) parts.push({ k: 3, x: x + rand(-40, 40), y: y + rand(-30, 30), vx: rand(-1.4, 1.4), vy: rand(-1.4, 0.6), life: 1, d: rand(0.012, 0.02), r: rand(0.6, 1.2), tw: rand(0, 6.28) });
-      flash = 1;
+    /* the box the text sits in, padded: bursts never centre inside it */
+    function keepOut() {
+      var h = hero.getBoundingClientRect(), r = content.getBoundingClientRect(), pad = mobile() ? 24 : 130;
+      return { l: r.left - h.left - pad, r: r.right - h.left + pad, t: r.top - h.top - pad, b: r.bottom - h.top + pad };
     }
-    function spawn(k) {
-      if (parts.length > (mobile() ? 1400 : MAX)) return;
-      var xs = mobile() ? [0.02, 0.98] : [0.035, 0.1, 0.9, 0.965];
-      var power = s.h * (mobile() ? 0.0158 : 0.0178);
-      xs.forEach(function (fx, j) {
-        var inner = xs.length === 4 && (j === 1 || j === 2);
-        var lean = mobile() ? 0 : (fx < 0.5 ? 0.18 : -0.18), spread = mobile() ? 0.4 : 0.75;
-        var n = Math.round((mobile() ? 7 : 8) * k);
-        for (var i = 0; i < n; i++) {
-          parts.push({ k: 0, x: s.w * fx + rand(-5, 5), y: s.h + 2,
-            vx: rand(-spread, spread) + lean * (inner ? 1.6 : 1), vy: -rand(0.8, 1) * power * (inner ? 0.86 : 1) * (0.8 + 0.2 * k),
-            life: 1, d: rand(0.0055, 0.011), r: rand(0.7, 2.1) });
+    function pickSpot() {
+      var k = keepOut(), x, y, tries = 0, navH = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 76);
+      do {
+        x = s.w * rand(0.07, 0.93);
+        y = rand(navH + (mobile() ? 40 : 90), s.h * (mobile() ? 0.92 : 0.66));
+        tries++;
+      } while (tries < 40 && x > k.l && x < k.r && y > k.t && y < k.b);
+      if (tries >= 40) { x = s.w * (Math.random() < 0.5 ? 0.12 : 0.88); y = Math.max(navH + 90, s.h * 0.3); }   // safe fallback
+      return { x: x, y: y };
+    }
+    function plan(count, startDelay, span) {
+      var now = performance.now();
+      for (var i = 0; i < count; i++) {
+        var spot = pickSpot();
+        queue.push({ at: now + startDelay + (span * (i + rand(-0.35, 0.35))) / count, x: spot.x, y: spot.y,
+          type: Math.random() < 0.45 ? "peony" : ["willow", "ring", "crackle"][(Math.random() * 3) | 0],
+          col: COLORS[(Math.random() * COLORS.length) | 0], size: rand(0.75, 1.2) });
+        if (Math.random() < 0.25) {          // sometimes two go up together
+          var twin = pickSpot();
+          queue.push({ at: queue[queue.length - 1].at + rand(60, 180), x: twin.x, y: twin.y, type: "peony",
+            col: COLORS[(Math.random() * COLORS.length) | 0], size: rand(0.7, 1) });
         }
-      });
-      if (Math.random() < 0.55 * k) parts.push({ k: 1, x: rand(0.05, 0.95) * s.w, y: s.h + 4, vx: rand(-0.35, 0.35), vy: -rand(0.7, 1.8), life: 1, d: rand(0.0025, 0.005), r: rand(0.8, 2), tw: rand(0, 6.28) });
+      }
+      queue.sort(function (a, b) { return a.at - b.at; });
     }
+    function launch(q) {
+      var dist = s.h + 4 - q.y, frames = rand(38, 50);
+      parts.push({ k: "rocket", x: q.x + rand(-30, 30), y: s.h + 4, tx: q.x, ty: q.y, vy: -dist / frames, vx: 0, q: q, life: 1 });
+    }
+    function burst(q, x, y) {
+      var sc = (mobile() ? 0.48 : 1) * q.size * (s.h / 820), n, i, a, v;
+      if (q.type === "ring") {
+        n = 54;
+        for (i = 0; i < n; i++) { a = (i / n) * 6.283; v = 4.6 * sc; parts.push({ k: "star", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: rand(0.012, 0.016), r: 1.5, c: q.col, g: 0.025, drag: 0.975 }); }
+      } else if (q.type === "willow") {
+        n = 70;
+        for (i = 0; i < n; i++) { a = rand(0, 6.283); v = rand(0.6, 1) * 3.8 * sc; parts.push({ k: "star", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: rand(0.005, 0.008), r: 1.1, c: [255, 196, 96], g: 0.04, drag: 0.968, trail: true }); }
+      } else {
+        n = q.type === "crackle" ? 80 : 120;
+        for (i = 0; i < n; i++) { a = rand(0, 6.283); v = Math.sqrt(Math.random()) * 5.2 * sc; parts.push({ k: "star", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: rand(0.011, 0.017), r: rand(1.1, 1.8), c: q.type === "crackle" ? [255, 246, 228] : q.col, g: 0.03, drag: 0.974 }); }
+        if (q.type === "crackle") for (i = 0; i < 40; i++) parts.push({ k: "glint", x: x + rand(-60, 60) * sc, y: y + rand(-60, 60) * sc, life: 1, d: rand(0.02, 0.04), r: rand(0.6, 1.2), tw: rand(0, 6.28), delay: rand(10, 40) });
+      }
+      flash = Math.min(1, flash + 0.35);
+    }
+    function fountains(now) {
+      if (now > fountainEnd || parts.length > MAX) return;
+      var k = Math.min(1, (now - t0 - 500) / 900, (fountainEnd - now) / 1500);
+      if (k <= 0) return;
+      var xs = mobile() ? [0.015, 0.985] : [0.025, 0.975], power = s.h * (mobile() ? 0.0098 : 0.0115);
+      xs.forEach(function (fx) {
+        var n = Math.round((mobile() ? 1.5 : 3) * k + Math.random());
+        for (var i = 0; i < n; i++) parts.push({ k: "spark", x: s.w * fx + rand(-3, 3), y: s.h + 2, vx: rand(-0.35, 0.35), vy: -rand(0.8, 1) * power, life: 1, d: rand(0.012, 0.02), r: rand(0.6, 1.4) });
+      });
+    }
+
     function tick(now) {
       if (!running) return;
-      var target = 0;
-      if (now > showStart && now < showEnd) target = Math.min(1, (now - showStart) / 700, (showEnd - now) / 1400);
-      level += (target - level) * 0.08;
-      if (level > 0.02) spawn(level);
-      if (!opened && now - t0 > 1050) { opened = true; shell(s.w / 2, s.h * (mobile() ? 0.17 : 0.2), mobile() ? 110 : 170, s.h * (mobile() ? 0.008 : 0.0095)); }
+      while (queue.length && queue[0].at <= now) launch(queue.shift());
+      fountains(now);
       flash *= 0.9;
-      bloom.style.opacity = Math.min(1, 0.55 * level + 0.7 * flash).toFixed(3);
+      bloom.style.opacity = Math.min(0.55, 0.5 * flash).toFixed(3);
 
       var c = s.ctx;
       c.globalCompositeOperation = "source-over";
@@ -119,46 +157,59 @@
       c.lineCap = "round";
       for (var i = parts.length - 1; i >= 0; i--) {
         var p = parts[i];
-        if (p.k === 0) { p.vy += 0.1; p.vx *= 0.994; }
-        else if (p.k === 1) { p.vx += Math.sin(now * 0.002 + p.tw) * 0.01; }
-        else if (p.k === 2) { p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.045; }
-        else { p.vy += 0.02; }
+        if (p.k === "rocket") {
+          p.y += p.vy; p.x += (p.tx - p.x) * 0.06;
+          if (parts.length < MAX) parts.push({ k: "spark", x: p.x, y: p.y, vx: rand(-0.25, 0.25), vy: rand(0.4, 1), life: 0.55, d: 0.03, r: 0.8 });
+          c.fillStyle = "rgba(255,236,190,0.95)"; c.beginPath(); c.arc(p.x, p.y, 1.6, 0, 6.283); c.fill();
+          if (p.y <= p.ty) { burst(p.q, p.x, p.y); parts.splice(i, 1); }
+          continue;
+        }
+        if (p.k === "glint") {
+          if (p.delay > 0) { p.delay--; continue; }
+          p.life -= p.d; if (p.life <= 0) { parts.splice(i, 1); continue; }
+          var tw = p.life * (0.3 + 0.7 * Math.abs(Math.sin(now * 0.04 + p.tw)));
+          c.fillStyle = "rgba(255,252,240," + tw.toFixed(3) + ")"; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
+          continue;
+        }
+        if (p.k === "spark") { p.vy += 0.09; p.vx *= 0.99; }
+        else { p.vx *= p.drag; p.vy = p.vy * p.drag + p.g; if (p.trail && parts.length < MAX && Math.random() < 0.3) parts.push({ k: "spark", x: p.x, y: p.y, vx: 0, vy: 0.25, life: p.life * 0.6, d: 0.03, r: 0.7 }); }
         p.x += p.vx; p.y += p.vy; p.life -= p.d;
         if (p.life <= 0 || p.y > s.h + 8) { parts.splice(i, 1); continue; }
-        if (p.k === 0 || p.k === 2) {
-          var tail = p.k === 0 ? 2.4 : 3.2;
-          c.strokeStyle = sparkColor(p.life, p.life * 0.14); c.lineWidth = p.r * 4;          // glow
-          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * tail, p.y - p.vy * tail); c.stroke();
-          c.strokeStyle = sparkColor(p.life, Math.min(1, p.life * 1.1)); c.lineWidth = p.r;   // core
-          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * tail, p.y - p.vy * tail); c.stroke();
+        if (p.k === "spark") {
+          c.strokeStyle = sparkColor(p.life, p.life * 0.75); c.lineWidth = p.r;
+          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2, p.y - p.vy * 2); c.stroke();
         } else {
-          var tw = p.k === 3 ? (0.4 + 0.6 * Math.abs(Math.sin(now * 0.03 + p.tw))) : (0.6 + 0.4 * Math.sin(now * 0.006 + p.tw));
-          c.fillStyle = p.k === 3 ? "rgba(255,250,235," + (p.life * tw) + ")" : sparkColor(p.life, p.life * 0.7 * tw);
-          c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
+          var col = p.c, a = Math.min(1, p.life * 1.3);
+          c.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (a * 0.16).toFixed(3) + ")";
+          c.beginPath(); c.arc(p.x, p.y, p.r * 3, 0, 6.283); c.fill();
+          c.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a.toFixed(3) + ")";
+          c.beginPath(); c.arc(p.x, p.y, p.r * (0.45 + 0.55 * p.life), 0, 6.283); c.fill();
         }
       }
-      if (now > showEnd && !parts.length && flash < 0.01) {
+      if (!queue.length && !parts.length && now > fountainEnd && flash < 0.01) {
         running = false; c.clearRect(0, 0, s.w, s.h); bloom.style.opacity = "0"; return;
       }
       requestAnimationFrame(tick);
     }
     function start() { if (!running && visible && !document.hidden) { running = true; requestAnimationFrame(tick); } }
-    function encore(ms) {
-      var now = performance.now();
-      if (now < showEnd - 400) { showEnd = Math.max(showEnd, now + ms); return; }
-      showStart = now; showEnd = now + ms; start();
+    function encore(count) {
+      if (queue.length > 2) return;
+      plan(count, 150, count * 420);
+      start();
     }
     FX.heroEncore = encore;
+
+    plan(mobile() ? 10 : 20, 650, mobile() ? 8000 : 9500);
 
     var seenAway = false;
     onVisible(cv, function (vis) {
       visible = vis;
-      if (!vis) { seenAway = true; running = false; return; }
-      if (seenAway) { seenAway = false; encore(3200); } else start();
+      if (!vis) { seenAway = true; running = false; queue = []; return; }
+      if (seenAway) { seenAway = false; encore(mobile() ? 3 : 4); } else start();
     });
     document.addEventListener("visibilitychange", function () { if (document.hidden) running = false; else start(); });
     var cta = $(".hero .btn-gold");
-    if (cta && window.matchMedia("(hover: hover)").matches) cta.addEventListener("mouseenter", function () { encore(2600); });
+    if (cta && window.matchMedia("(hover: hover)").matches) cta.addEventListener("mouseenter", function () { encore(3); });
     start();
   })();
 
@@ -356,7 +407,7 @@
       // smoke & vapour
       parts.forEach(function (p) {
         if (p.k !== "smoke" && p.k !== "vapour") return;
-        var a = p.k === "smoke" ? Math.min(1, (1 - p.life) * 4) * p.life * (mode === "stage" ? 0.15 : 0.2) : p.life * 0.5;
+        var a = p.k === "smoke" ? Math.min(1, (1 - p.life) * 4) * p.life * (mode === "stage" ? 0.13 : 0.18) : p.life * 0.3;
         var col = p.k === "smoke" ? "240,222,190" : "240,236,228";
         var rg = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
         rg.addColorStop(0, "rgba(" + col + "," + a.toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + col + ",0)");
@@ -397,7 +448,7 @@
       // camera flash on big moments
       if (flash > 0.02) {
         var fl = c.createRadialGradient(s.w / 2, s.h * 0.45, 0, s.w / 2, s.h * 0.45, s.w * 0.75);
-        fl.addColorStop(0, "rgba(255,225,160," + (0.28 * flash).toFixed(3) + ")"); fl.addColorStop(1, "rgba(255,225,160,0)");
+        fl.addColorStop(0, "rgba(255,225,160," + (0.14 * flash).toFixed(3) + ")"); fl.addColorStop(1, "rgba(255,225,160,0)");
         c.fillStyle = fl; c.fillRect(0, 0, s.w, s.h);
       }
       c.globalCompositeOperation = "source-over";

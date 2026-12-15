@@ -2,7 +2,7 @@
 
 Premium wedding and event special effects, based in Indore. Instagram: [@shrikara_sfx](https://www.instagram.com/shrikara_sfx/)
 
-This is the chosen **Cinematic Plus** design: black satin and gold, Bodoni Moda headlines, and a full motion layer with an opening firework, sparkular fountains and a pinned services story. The earlier Classic and Cinematic versions remain in this repository's git history.
+This is the chosen **Cinematic Plus** design: black satin and gold, Bodoni Moda headlines, and a full motion layer: a fireworks show in the hero (different on every visit) and a pinned services story. The earlier Classic and Cinematic versions remain in this repository's git history.
 
 A one-page site for Shrikara SFX in the "Midnight Aurum" design: black satin, gold, Bodoni Moda headlines.
 It's built with plain HTML, CSS and JavaScript. It needs no libraries, no build step and no server code.
@@ -127,10 +127,10 @@ Two extra files add all of the motion. They use no libraries, so the site loads 
 
 | Section | What it does | Desktop | Phone |
 |---|---|---|---|
-| Hero | The logo appears, a gold line draws under the menu, the headline rises word by word, and sparks burst for about 6 seconds and then stop | ✓ | ✓ |
+| Hero | The logo appears, the headline rises word by word, and about 20 fireworks (10 on phones) burst at random places around the text for ~10 seconds, never on top of it. Two slim, low fountains glow at the edges. A few more fire when you return to the top or point at Plan Your Event. | ✓ | ✓ |
 | Headlines | Section titles appear word by word | ✓ | ✓ |
-| Dividers | A gold diamond ornament draws, the lines extend and sparks burst at the ends | ✓ | ✓ |
-| Services | **Pinned story.** The section stays in place while scrolling steps through all 7 effects with a counter and progress bar. The numbered buttons jump to an effect. | ✓ | Tap-to-open list |
+| Dividers | Thin gold lines draw in. Only the last one, before the closing call to action, has the diamond ornament. | ✓ | ✓ |
+| Services | **Pinned story.** The section stays in place while scrolling steps through all 7 effects with a counter and progress bar. | ✓ | Tap-to-open list |
 | Weddings image | Unmasks, then moves slightly as you scroll | ✓ | Unmask only |
 | Our Work | A label slides up on hover, and the cursor shows "Drag" or "View" | ✓ | Labels always shown on real photos |
 | Buttons | Gold buttons drift slightly towards the mouse | ✓ | Off |
