@@ -28,6 +28,10 @@ The site is connected to Vercel: every push to `main` goes live automatically. I
 
 To preview locally, open `index.html` in a browser.
 
+## Updating CSS or JavaScript
+
+`index.html` loads its CSS and JS with a version tag, e.g. `js/main.js?v=20261216`. When you change one of those files, change the number (today's date works) so every visitor's browser fetches the new file straight away.
+
 ## Common changes (`js/config.js`)
 
 | What | How |
