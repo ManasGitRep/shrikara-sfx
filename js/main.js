@@ -20,12 +20,12 @@
   var FX = window.ShrikaraFX = {};
 
   /* ---------- Small helpers ---------- */
-  function sizeCanvas(cv) {
-    var r = cv.getBoundingClientRect();
-    cv.width = Math.max(1, Math.round(r.width * DPR));
-    cv.height = Math.max(1, Math.round(r.height * DPR));
+  function sizeCanvas(cv, cap) {
+    var r = cv.getBoundingClientRect(), d = Math.min(DPR, cap || DPR);
+    cv.width = Math.max(1, Math.round(r.width * d));
+    cv.height = Math.max(1, Math.round(r.height * d));
     var ctx = cv.getContext("2d");
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
     return { w: r.width, h: r.height, ctx: ctx };
   }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -75,12 +75,25 @@
     bloom.className = "hero-bloom"; bloom.setAttribute("aria-hidden", "true");
     hero.insertBefore(bloom, cv);
 
-    var s = sizeCanvas(cv), rockets = [], shells = [], sparks = [], queue = [], recent = [];
+    var cap = function () { return window.innerWidth < 900 ? 1.5 : 2; };
+    var s = sizeCanvas(cv, cap()), rockets = [], shells = [], sparks = [], queue = [], recent = [];
     var running = false, visible = true, last = 0, flash = 0, side = 0;
     var t0 = performance.now(), fountainEnd = t0 + 9000;
-    var COLORS = [[255, 204, 112], [255, 216, 150], [255, 240, 208], [255, 190, 92], [246, 170, 120], [255, 228, 180]];
-    window.addEventListener("resize", function () { s = sizeCanvas(cv); });
+    /* real firework colours */
+    var C = {
+      red: [255, 72, 72], green: [96, 255, 128], blue: [104, 150, 255], purple: [192, 112, 255],
+      pink: [255, 112, 200], orange: [255, 150, 52], gold: [255, 204, 100], silver: [236, 240, 255], cyan: [96, 228, 255]
+    };
+    var BRIGHT = ["red", "green", "blue", "purple", "pink", "orange", "cyan", "gold"];
+    var CHANGES = [["green", "gold"], ["red", "silver"], ["blue", "purple"], ["purple", "pink"], ["orange", "red"], ["cyan", "green"], ["gold", "red"]];
+    var pick = function (list) { return list[(Math.random() * list.length) | 0]; };
+    var lastW = window.innerWidth, touch = window.matchMedia("(hover: none)").matches;
+    window.addEventListener("resize", function () {
+      if (touch && window.innerWidth === lastW) return;        // phone address bar showing/hiding: keep the canvas steady
+      lastW = window.innerWidth; s = sizeCanvas(cv, cap());
+    });
     var mobile = function () { return s.w < 720; };
+    var small = function () { return s.w < 900; };              // phones and tablets: bursts may be cut by the screen edge
     var easeOutCubic = function (t) { return 1 - Math.pow(1 - t, 3); };
     var easeOutQuad = function (t) { return 1 - (1 - t) * (1 - t); };
     var smooth = function (a, b, t) { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -92,13 +105,20 @@
       return { l: r.left - h.left, r: r.right - h.left, t: r.top - h.top, b: r.bottom - h.top };
     }
     function pickSpot(R) {
-      var k = textBox(), top = navH(), maxY = mobile() ? s.h - 64 : s.h * 0.74, best = null, bestScore = -1e9;   /* phones: stay above the booking bar */
+      var k = textBox(), top = navH(), crop = small(), best = null, bestScore = -1e9;
       for (var attempt = 0; attempt < 3 && !best; attempt++) {
-        for (var i = 0; i < 36; i++) {
-          var x = rand(R + 12, s.w - R - 12), y = rand(top + R * 0.75, maxY - R * 0.4);
+        for (var i = 0; i < 40; i++) {
+          var x, y;
+          if (crop) {                                                  // may run past the screen edges and behind the menu/booking bar
+            x = rand(-0.22 * R, s.w + 0.22 * R);
+            y = rand(top * 0.3, s.h + 0.1 * R);
+          } else {
+            x = rand(R + 12, s.w - R - 12);
+            y = rand(top + R * 0.75, s.h * 0.74 - R * 0.4);
+          }
           var dx = Math.max(k.l - x, 0, x - k.r), dy = Math.max(k.t - y, 0, y - k.b);
           var clear = Math.sqrt(dx * dx + dy * dy);
-          if (clear < R * 0.9) continue;                               // keep the whole burst off the text
+          if (clear < R * (crop ? 0.8 : 0.9)) continue;                // keep the burst off the text
           var spread = 400;
           recent.forEach(function (o) { spread = Math.min(spread, Math.hypot(o.x - x, o.y - y) - (o.R + R) * 0.85); });
           var isLeft = x < s.w / 2;
@@ -107,7 +127,7 @@
         }
         if (!best) R *= 0.78;                                            // not enough room: try a smaller burst
       }
-      if (!best) best = { x: Math.random() < 0.5 ? R + 20 : s.w - R - 20, y: top + R + 20, R: R };
+      if (!best) best = crop ? { x: rand(0.2, 0.8) * s.w, y: top * 0.4, R: R } : { x: Math.random() < 0.5 ? R + 20 : s.w - R - 20, y: top + R + 20, R: R };
       recent.push(best); if (recent.length > 5) recent.shift();
       side += best.x < s.w / 2 ? 1 : -1;
       return best;
@@ -124,26 +144,32 @@
       queue.sort(function (a, b) { return a.at - b.at; });
     }
     function launch(now) {
-      var base = mobile() ? rand(42, 66) : rand(80, 138);
-      var spot = pickSpot(base * Math.min(1.15, s.h / 860));
-      var type = Math.random() < 0.42 ? "peony" : ["willow", "ring", "crackle", "peony"][(Math.random() * 4) | 0];
+      var R0 = small() ? Math.max(70, Math.min(150, Math.min(s.w, s.h) * rand(0.24, 0.34))) : rand(80, 138) * Math.min(1.15, s.h / 860);
+      var spot = pickSpot(R0);
+      var roll = Math.random(), type, a, b;
+      if (roll < 0.30) { type = "peony"; a = b = pick(BRIGHT); }
+      else if (roll < 0.50) { type = "twotone"; a = pick(["silver", "gold"]); b = pick(BRIGHT); }
+      else if (roll < 0.65) { type = "change"; var ch = pick(CHANGES); a = ch[0]; b = ch[1]; }
+      else if (roll < 0.77) { type = "ring"; a = b = pick(BRIGHT); }
+      else if (roll < 0.89) { type = "willow"; a = b = "gold"; }
+      else { type = "crackle"; a = b = "silver"; }
       rockets.push({ x0: spot.x + rand(-40, 40), y0: s.h + 6, x1: spot.x, y1: spot.y, born: now, dur: rand(850, 1150),
-        spot: spot, type: type, col: COLORS[(Math.random() * COLORS.length) | 0], lastTrail: now });
+        spot: spot, type: type, a: C[a], b: C[b], lastTrail: now });
     }
 
     /* ---- burst ---- */
     function explode(r, now) {
-      var R = r.spot.R, n, i, a, dur, col = r.col;
+      var R = r.spot.R, n, i, a, dur;
       if (r.type === "ring") n = 48; else if (r.type === "willow") n = 64; else if (r.type === "crackle") n = 70; else n = 96;
+      if (mobile()) n = Math.round(n * 0.75);
       dur = r.type === "willow" ? rand(2600, 3000) : rand(1700, 2100);
       var stars = [];
       for (i = 0; i < n; i++) {
         a = r.type === "ring" ? (i / n) * 6.283 : rand(0, 6.283);
         var dist = r.type === "ring" ? R * rand(0.95, 1.02) : R * Math.sqrt(rand(0.15, 1));
-        stars.push({ dx: Math.cos(a), dy: Math.sin(a), d: dist, size: rand(1, 1.8), tw: rand(0, 6.28), w: rand(0.85, 1.1) });
+        stars.push({ dx: Math.cos(a), dy: Math.sin(a), d: dist, size: rand(1, 1.8), tw: rand(0, 6.28), w: rand(0.85, 1.1), inner: dist < R * 0.55 });
       }
-      shells.push({ x: r.x1, y: r.y1, R: R, born: now, dur: dur, type: r.type,
-        col: r.type === "crackle" ? [255, 246, 228] : r.type === "willow" ? [255, 196, 100] : col, stars: stars });
+      shells.push({ x: r.x1, y: r.y1, R: R, born: now, dur: dur, type: r.type, a: r.a, b: r.b, stars: stars });
       flash = Math.min(1, flash + 0.3);
     }
     function starPos(sh, st, t) {
@@ -199,17 +225,24 @@
         if (fl > 0) {
           var fr = sh.R * (0.25 + 0.55 * easeOutCubic(Math.min(1, st0 / 0.16)));
           var g = c.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, fr);
-          g.addColorStop(0, "rgba(255,236,200," + (0.32 * fl).toFixed(3) + ")"); g.addColorStop(1, "rgba(255,210,140,0)");
+          var fc = sh.b;
+          g.addColorStop(0, "rgba(" + ((255 + fc[0]) >> 1) + "," + ((255 + fc[1]) >> 1) + "," + ((255 + fc[2]) >> 1) + "," + (0.34 * fl).toFixed(3) + ")");
+          g.addColorStop(1, "rgba(" + fc[0] + "," + fc[1] + "," + fc[2] + ",0)");
           c.fillStyle = g; c.beginPath(); c.arc(sh.x, sh.y, fr, 0, 6.283); c.fill();
         }
         var fadeIn = smooth(0, 0.05, st0), fadeOut = 1 - smooth(sh.type === "willow" ? 0.45 : 0.5, 1, st0);
-        var alpha = fadeIn * fadeOut, tail = sh.type === "willow" ? 0.1 : 0.045, col = sh.col;
+        var alpha = fadeIn * fadeOut, tail = sh.type === "willow" ? 0.1 : 0.045;
+        var rgbA = sh.a.join(","), rgbB = sh.b.join(",");
+        if (sh.type === "change") {                                  // the whole burst shifts colour as it opens
+          var m = smooth(0.32, 0.6, st0);
+          rgbA = rgbB = Math.round(sh.a[0] + (sh.b[0] - sh.a[0]) * m) + "," + Math.round(sh.a[1] + (sh.b[1] - sh.a[1]) * m) + "," + Math.round(sh.a[2] + (sh.b[2] - sh.a[2]) * m);
+        }
         for (j = 0; j < sh.stars.length; j++) {
           var st = sh.stars[j], p = starPos(sh, st, st0), q = starPos(sh, st, Math.max(0, st0 - tail));
           var a = alpha;
           if (sh.type === "crackle" && st0 > 0.45) a *= 0.35 + 0.65 * Math.abs(Math.sin(now * 0.03 + st.tw));
           else a *= 0.85 + 0.15 * Math.sin(now * 0.012 + st.tw);
-          var rgb = col[0] + "," + col[1] + "," + col[2];
+          var rgb = sh.type === "twotone" && st.inner ? rgbA : rgbB;
           c.strokeStyle = "rgba(" + rgb + "," + (a * 0.5).toFixed(3) + ")"; c.lineWidth = st.size * 0.9;   // streak
           c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(p.x, p.y); c.stroke();
           c.fillStyle = "rgba(" + rgb + "," + (a * 0.14).toFixed(3) + ")";                                   // glow
