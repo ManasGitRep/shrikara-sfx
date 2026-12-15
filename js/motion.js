@@ -37,6 +37,77 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function navH() { return parseFloat(getComputedStyle(root).getPropertyValue("--nav-h")) || 76; }
 
+  /* ---------- 0. Smooth scrolling (desktop mouse and trackpad) ----------
+     Wheel and trackpad input is eased towards its target instead of
+     jumping, and in-page links glide to their section. Touch screens
+     keep native scrolling; keyboard, scrollbar dragging, text areas,
+     dropdowns and open dialogs are left alone. Off for reduced motion. */
+  var smoothScroll = (function () {
+    var on = false, raf = 0, target = 0, current = 0, ease = 0.11, self = false;
+    function maxY() { return document.documentElement.scrollHeight - window.innerHeight; }
+    function loop() {
+      current += (target - current) * ease;
+      if (Math.abs(target - current) < 0.4) current = target;
+      self = true; window.scrollTo(0, current);
+      raf = current === target ? 0 : requestAnimationFrame(loop);
+    }
+    function go(y, glide) {
+      if (!raf) current = window.scrollY;
+      target = clamp(y, 0, maxY());
+      ease = glide ? 0.075 : 0.11;
+      if (!raf) raf = requestAnimationFrame(loop);
+    }
+    function wheel(e) {
+      if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.target.closest && e.target.closest("textarea, select, dialog[open], .mobile-menu:not([hidden])")) return;
+      e.preventDefault();
+      var d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
+      go((raf ? target : window.scrollY) + d, false);
+    }
+    function onScroll() {                       // scrollbar, keyboard, find-in-page: follow, don't fight
+      if (self) { self = false; return; }
+      if (!raf) current = target = window.scrollY;
+    }
+    function key() { if (raf) { cancelAnimationFrame(raf); raf = 0; } current = target = window.scrollY; }
+    function link(e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a || a.classList.contains("skip-link")) return;
+      var id = a.getAttribute("href").slice(1), el = id ? document.getElementById(id) : document.body;
+      if (!el) return;
+      e.preventDefault();
+      var y = id === "top" || !id ? 0 : el.getBoundingClientRect().top + window.scrollY - (navH() + 8);
+      go(y, true);
+      if (id && id !== "top") {
+        if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+        el.focus({ preventScroll: true });
+      }
+    }
+    return {
+      to: function (y) { if (on) go(y, true); else window.scrollTo({ top: y, behavior: "smooth" }); },
+      enable: function () {
+        if (on) return; on = true;
+        root.style.scrollBehavior = "auto";
+        current = target = window.scrollY;
+        window.addEventListener("wheel", wheel, { passive: false });
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("keydown", key);
+        document.addEventListener("click", link);
+      },
+      disable: function () {
+        if (!on) return; on = false;
+        if (raf) cancelAnimationFrame(raf); raf = 0;
+        root.style.scrollBehavior = "";
+        window.removeEventListener("wheel", wheel);
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("keydown", key);
+        document.removeEventListener("click", link);
+      }
+    };
+  })();
+  function scrollToY(y) { smoothScroll.to(y); }
+  FX.scrollTo = scrollToY;
+
   /* ---------- 2. Word splitting (keeps the full text for screen readers) ---------- */
   function splitWords(el, baseDelay) {
     if (el.hasAttribute("data-split")) return;
@@ -196,12 +267,12 @@
       var target = m.top + (i + 0.5) * step, delta = target - window.scrollY;
       if (Math.abs(delta) > 6 && Math.abs(delta) < step * 0.32) {
         snapping = true;
-        window.scrollTo({ top: target, behavior: "smooth" });
+        scrollToY(target);
       }
     }
     function go(i) {
       var m = metrics();
-      window.scrollTo({ top: m.top + (i + 0.5) * (m.total / n), behavior: "smooth" });
+      scrollToY(m.top + (i + 0.5) * (m.total / n));
     }
     function footerLinks(e) {
       var a = e.target.closest("[data-open-effect]");
@@ -304,13 +375,13 @@
     else { if (story) story.disable(); parallax.disable(); }
   }
   function applyPointer() {
-    if (fineMQ.matches) { if (cursor) cursor.enable(); magnetic.enable(); }
-    else { if (cursor) cursor.disable(); magnetic.disable(); }
+    if (fineMQ.matches) { if (cursor) cursor.enable(); magnetic.enable(); smoothScroll.enable(); }
+    else { if (cursor) cursor.disable(); magnetic.disable(); smoothScroll.disable(); }
   }
   applyDesktop(); applyPointer();
   watch(desktopMQ, applyDesktop);
   watch(fineMQ, applyPointer);
-  watch(reduceMQ, function () { if (reduceMQ.matches) { if (story) story.disable(); parallax.disable(); if (cursor) cursor.disable(); magnetic.disable(); root.classList.remove("motion-on"); } });
+  watch(reduceMQ, function () { if (reduceMQ.matches) { if (story) story.disable(); parallax.disable(); if (cursor) cursor.disable(); magnetic.disable(); smoothScroll.disable(); root.classList.remove("motion-on"); } });
 
   // Recalculate pinned positions once web fonts have changed the layout.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { window.dispatchEvent(new Event("resize")); });

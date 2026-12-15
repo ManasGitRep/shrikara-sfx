@@ -127,7 +127,8 @@ Two extra files add all of the motion. They use no libraries, so the site loads 
 
 | Section | What it does | Desktop | Phone |
 |---|---|---|---|
-| Hero | The logo appears, the headline rises word by word, and about 20 fireworks (10 on phones) burst at random places around the text for ~10 seconds, never on top of it. Two slim, low fountains glow at the edges. A few more fire when you return to the top or point at Plan Your Event. | ✓ | ✓ |
+| Hero | The logo appears, the headline rises word by word, and about 18 fireworks (10 on phones) burst at new places on every visit for ~10 seconds. Each rocket eases up, opens with a soft flash, and its stars spread, droop and fade with short trails. Bursts are sized to fit their spot, stay clear of the text, menu and booking bar, and balance left and right. Two slim, low fountains glow at the edges. A few more fire when you return to the top or point at Plan Your Event. | ✓ | ✓ |
+| Scrolling | Smooth scrolling: mouse-wheel and trackpad scrolling eases instead of jumping, and menu and button links glide to their section. Keyboard, scrollbar and text boxes work as normal. | ✓ | Native touch scrolling |
 | Headlines | Section titles appear word by word | ✓ | ✓ |
 | Dividers | Thin gold lines draw in. Only the last one, before the closing call to action, has the diamond ornament. | ✓ | ✓ |
 | Services | **Pinned story.** The section stays in place while scrolling steps through all 7 effects with a counter and progress bar. | ✓ | Tap-to-open list |
