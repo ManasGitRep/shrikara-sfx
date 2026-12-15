@@ -60,24 +60,26 @@
   window.addEventListener("resize", function () { if (window.innerWidth > 860 && !menu.hidden) setMenu(false); });
 
   /* ---------- Hero: fireworks show ----------
-     Every load plays a new show: rockets ease up and burst at spots
-     chosen to fit the open sky around the headline. Each burst gets
-     a size that fits its spot, keeps a full burst-width clear of the
-     text and menu, stays inside the screen, moves away from recent
-     bursts and balances left and right. All motion is time-based
-     and eased, so it is equally smooth at 60 Hz and 120 Hz. Two
-     slim, low fountains glow at the edges. ~10 s, then it stops. */
+     A short, calm show that is different on every load. Each firework
+     has a random distance: far ones are small and soft and may sit
+     anywhere in the sky, even faintly behind the headline; near ones
+     are large and bright and keep to open sky away from the text.
+     Positions spread across the whole sky (not just the edges) and
+     away from recent bursts. Every phase is eased and time-based:
+     the rocket decelerates as it climbs, the burst blooms out and
+     slows, droops gently and fades. Two slim fountains glow low at
+     the edges. ~10 s, then it stops. */
   (function heroShow() {
     var cv = $("[data-fountains]");
     if (!cv || REDUCED) return;
-    var hero = cv.parentNode, content = $(".hero-content", hero);
+    var hero = cv.parentNode, content = $(".hero-content", hero), ctas = $(".hero-ctas", hero);
     var bloom = document.createElement("div");
     bloom.className = "hero-bloom"; bloom.setAttribute("aria-hidden", "true");
     hero.insertBefore(bloom, cv);
 
     var cap = function () { return window.innerWidth < 900 ? 1.5 : 2; };
     var s = sizeCanvas(cv, cap()), rockets = [], shells = [], sparks = [], queue = [], recent = [];
-    var running = false, visible = true, last = 0, flash = 0, side = 0;
+    var running = false, visible = true, last = 0, flash = 0;
     var t0 = performance.now(), fountainEnd = t0 + 9000;
     /* real firework colours */
     var C = {
@@ -95,89 +97,99 @@
     var mobile = function () { return s.w < 720; };
 
     var easeOutCubic = function (t) { return 1 - Math.pow(1 - t, 3); };
-    var easeOutQuad = function (t) { return 1 - (1 - t) * (1 - t); };
+    var easeOutExpo = function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -9 * t); };
+    var easeInOutSine = function (t) { return -(Math.cos(Math.PI * t) - 1) / 2; };
     var smooth = function (a, b, t) { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
     function navH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 76; }
 
-    /* ---- placement ---- */
+    /* ---- placement with depth ---- */
     function boxOf(el, h) {
       var r = el.getBoundingClientRect();
       return { l: r.left - h.left, r: r.right - h.left, t: r.top - h.top, b: r.bottom - h.top, w: r.width };
-    }
-    function textBox() { return boxOf(content, hero.getBoundingClientRect()); }
-    function navBoxes() {            // menu links, logo and buttons that are showing: bursts keep off them too
-      var h = hero.getBoundingClientRect();
-      return $$(".nav-left, .nav-logo, .nav-right").map(function (el) { return boxOf(el, h); }).filter(function (b) { return b.w > 0; });
     }
     function gap(b, x, y) {
       var dx = Math.max(b.l - x, 0, x - b.r), dy = Math.max(b.t - y, 0, y - b.b);
       return Math.sqrt(dx * dx + dy * dy);
     }
-    function pickSpot(R) {
-      var k = textBox(), nav = navBoxes(), top = navH(), best = null, bestScore = -1e9;
-      for (var attempt = 0; attempt < 3 && !best; attempt++) {
-        for (var i = 0; i < 40; i++) {
-          // on every screen, bursts may run past the edges and behind the menu or booking bar, like a real view of the sky
-          var x = rand(-0.22 * R, s.w + 0.22 * R), y = rand(top * 0.3, s.h + 0.1 * R);
-          if (gap(k, x, y) < R * 0.8) continue;                        // keep the burst off the text
-          if (nav.some(function (b) { return gap(b, x, y) < R * 0.6; })) continue;   // and off the menu
-          var spread = 400;
-          recent.forEach(function (o) { spread = Math.min(spread, Math.hypot(o.x - x, o.y - y) - (o.R + R) * 0.85); });
-          var isLeft = x < s.w / 2;
-          var score = spread + ((isLeft ? side > 0 : side < 0) ? 160 : 0) + rand(0, 60);
-          if (score > bestScore) { bestScore = score; best = { x: x, y: y, R: R }; }
-        }
-        if (!best) R *= 0.78;                                            // not enough room: try a smaller burst
+    function textRects(h) {                // the actual lines of text, not the whole text block
+      var out = [];
+      [".hero-deva", ".hero-title", ".hero-sub"].forEach(function (sel) {
+        var el = $(sel, hero); if (!el) return;
+        var rg = document.createRange(); rg.selectNodeContents(el);
+        Array.prototype.forEach.call(rg.getClientRects(), function (r) {
+          if (r.width > 2) out.push({ l: r.left - h.left - 6, r: r.right - h.left + 6, t: r.top - h.top - 4, b: r.bottom - h.top + 4 });
+        });
+      });
+      return out;
+    }
+    function pickSpot(z) {
+      var h = hero.getBoundingClientRect(), lines = textRects(h), btns = boxOf(ctas, h);
+      var nav = $$(".nav-left, .nav-logo, .nav-right").map(function (el) { return boxOf(el, h); }).filter(function (b) { return b.w > 0; });
+      var top = navH(), base = Math.max(60, Math.min(200, Math.min(s.w, s.h) * 0.3));
+      var R = base * (0.5 + 0.5 * z), near = z > 0.55, best = null, bestScore = -1e9;
+      for (var i = 0; i < 48; i++) {
+        var x = rand(0.06, 0.94) * s.w, y = rand(top + R * 0.55, s.h * (mobile() ? 0.86 : 0.72));
+        if (nav.some(function (b) { return gap(b, x, y) < R * 0.55; })) continue;        // never on the menu
+        if (gap(btns, x, y) < R * 0.6) continue;                                           // never on the buttons
+        var keep = near ? 0.62 : 0.22;                                                      // near ones stay well clear; far ones may sit just behind
+        if (lines.some(function (b) { return gap(b, x, y) < R * keep; })) continue;
+        var spread = 600;
+        recent.forEach(function (o) { spread = Math.min(spread, Math.hypot(o.x - x, o.y - y) - (o.R + R) * 0.7); });
+        var edge = Math.min(x, s.w - x) / s.w;                                              // 0 at the edge, 0.5 in the middle
+        var score = spread + (edge < 0.12 ? -120 : 0) + rand(0, 90);
+        if (score > bestScore) { bestScore = score; best = { x: x, y: y, R: R, z: z }; }
       }
-      if (!best) best = { x: Math.random() < 0.5 ? -0.15 * R : s.w + 0.15 * R, y: s.h * rand(0.55, 0.85), R: R };
-      recent.push(best); if (recent.length > 5) recent.shift();
-      side += best.x < s.w / 2 ? 1 : -1;
+      if (!best) {                                                                           // no room for a near one: make it far
+        if (near) return pickSpot(rand(0.3, 0.5));
+        best = { x: rand(0.25, 0.75) * s.w, y: top + R, R: R, z: z };
+      }
+      recent.push(best); if (recent.length > 4) recent.shift();
       return best;
     }
 
-    /* ---- schedule (spots are chosen at launch, so they react to the bursts before) ---- */
+    /* ---- schedule: fewer, unhurried; spots are chosen at launch ---- */
     function plan(count, delay, span) {
       var now = performance.now();
       for (var i = 0; i < count; i++) {
-        var at = now + delay + span * (i + rand(-0.3, 0.3)) / count;
+        var at = now + delay + span * (i + rand(-0.25, 0.25)) / count;
         queue.push({ at: at });
-        if (Math.random() < 0.22) queue.push({ at: at + rand(90, 220) });   // sometimes a pair
+        if (Math.random() < 0.15) queue.push({ at: at + rand(250, 450) });   // now and then a second one follows
       }
       queue.sort(function (a, b) { return a.at - b.at; });
     }
     function launch(now) {
-      var R0 = Math.max(70, Math.min(190, Math.min(s.w, s.h) * rand(0.2, 0.3)));   // same look everywhere, scaled to the screen
-      var spot = pickSpot(R0);
+      var z = 0.3 + 0.7 * Math.random();                     // depth: mostly mid and near, some far
+      var spot = pickSpot(z);
       var roll = Math.random(), type, a, b;
       if (roll < 0.30) { type = "peony"; a = b = pick(BRIGHT); }
       else if (roll < 0.50) { type = "twotone"; a = pick(["silver", "gold"]); b = pick(BRIGHT); }
-      else if (roll < 0.65) { type = "change"; var ch = pick(CHANGES); a = ch[0]; b = ch[1]; }
-      else if (roll < 0.77) { type = "ring"; a = b = pick(BRIGHT); }
-      else if (roll < 0.89) { type = "willow"; a = b = "gold"; }
+      else if (roll < 0.66) { type = "change"; var ch = pick(CHANGES); a = ch[0]; b = ch[1]; }
+      else if (roll < 0.78) { type = "ring"; a = b = pick(BRIGHT); }
+      else if (roll < 0.90) { type = "willow"; a = b = "gold"; }
       else { type = "crackle"; a = b = "silver"; }
-      rockets.push({ x0: spot.x + rand(-40, 40), y0: s.h + 6, x1: spot.x, y1: spot.y, born: now, dur: rand(850, 1150),
-        spot: spot, type: type, a: C[a], b: C[b], lastTrail: now });
+      rockets.push({ x0: spot.x + rand(-30, 30) * spot.z, y0: s.h + 6, x1: spot.x, y1: spot.y, born: now,
+        dur: rand(1150, 1500), spot: spot, type: type, a: C[a], b: C[b], lastTrail: now });
     }
 
     /* ---- burst ---- */
     function explode(r, now) {
-      var R = r.spot.R, n, i, a, dur;
-      if (r.type === "ring") n = 48; else if (r.type === "willow") n = 64; else if (r.type === "crackle") n = 70; else n = 96;
-      if (mobile()) n = Math.round(n * 0.75);
-      dur = r.type === "willow" ? rand(2600, 3000) : rand(1700, 2100);
+      var R = r.spot.R, z = r.spot.z, n, i, ang, dur;
+      if (r.type === "ring") n = 44; else if (r.type === "willow") n = 60; else if (r.type === "crackle") n = 64; else n = 84;
+      n = Math.round(n * (0.6 + 0.4 * z) * (mobile() ? 0.8 : 1));
+      dur = (r.type === "willow" ? rand(3200, 3600) : rand(2300, 2800)) * (0.9 + 0.2 * z);
       var stars = [];
       for (i = 0; i < n; i++) {
-        a = r.type === "ring" ? (i / n) * 6.283 : rand(0, 6.283);
-        var dist = r.type === "ring" ? R * rand(0.95, 1.02) : R * Math.sqrt(rand(0.15, 1));
-        stars.push({ dx: Math.cos(a), dy: Math.sin(a), d: dist, size: rand(1, 1.8), tw: rand(0, 6.28), w: rand(0.85, 1.1), inner: dist < R * 0.55 });
+        ang = r.type === "ring" ? (i / n) * 6.283 : rand(0, 6.283);
+        var dist = r.type === "ring" ? R * rand(0.95, 1.02) : R * Math.sqrt(rand(0.12, 1));
+        stars.push({ dx: Math.cos(ang), dy: Math.sin(ang), d: dist, size: rand(0.9, 1.6) * (0.65 + 0.35 * z), tw: rand(0, 6.28), w: rand(0.88, 1.08), inner: dist < R * 0.55 });
       }
-      shells.push({ x: r.x1, y: r.y1, R: R, born: now, dur: dur, type: r.type, a: r.a, b: r.b, stars: stars });
-      flash = Math.min(1, flash + 0.3);
+      shells.push({ x: r.x1, y: r.y1, R: R, z: z, born: now, dur: dur, type: r.type, a: r.a, b: r.b, stars: stars,
+        glow: 0.72 + 0.28 * z });
+      flash = Math.min(1, flash + 0.22 * z);
     }
     function starPos(sh, st, t) {
-      var spread = sh.type === "willow" ? 0.5 : 0.42;
-      var e = easeOutCubic(Math.min(1, t / spread)) * st.w;
-      var droop = (sh.type === "willow" ? 0.75 : 0.32) * sh.R * Math.pow(smooth(0.15, 1, t), 1.6);
+      var e = easeOutExpo(Math.min(1, t / (sh.type === "willow" ? 0.6 : 0.5))) * st.w;   // blooms out fast, then slows to a hang
+      var droop = (sh.type === "willow" ? 0.7 : 0.26) * sh.R * easeInOutSine(smooth(0.2, 1, t));
       return { x: sh.x + st.dx * st.d * e, y: sh.y + st.dy * st.d * e + droop };
     }
 
@@ -188,8 +200,8 @@
       if (k <= 0) return;
       var xs = mobile() ? [0.015, 0.985] : [0.025, 0.975], power = s.h * (mobile() ? 0.0098 : 0.0115);
       xs.forEach(function (fx) {
-        var n = Math.round(((mobile() ? 1.5 : 3) * k + Math.random()) * dt);
-        for (var i = 0; i < n; i++) sparks.push({ x: s.w * fx + rand(-3, 3), y: s.h + 2, vx: rand(-0.35, 0.35), vy: -rand(0.8, 1) * power, life: 1, d: rand(0.012, 0.02), r: rand(0.6, 1.4), g: 0.09 });
+        var n = Math.round(((mobile() ? 1.2 : 2.4) * k + Math.random()) * dt);
+        for (var i = 0; i < n; i++) sparks.push({ x: s.w * fx + rand(-3, 3), y: s.h + 2, vx: rand(-0.3, 0.3), vy: -rand(0.8, 1) * power, life: 1, d: rand(0.012, 0.02), r: rand(0.6, 1.3), g: 0.09 });
       });
     }
 
@@ -198,8 +210,8 @@
       var dt = last ? Math.min(3, (now - last) / 16.667) : 1; last = now;
       while (queue.length && queue[0].at <= now) { queue.shift(); launch(now); }
       fountains(now, dt);
-      flash *= Math.pow(0.9, dt);
-      bloom.style.opacity = Math.min(0.5, 0.45 * flash).toFixed(3);
+      flash *= Math.pow(0.92, dt);
+      bloom.style.opacity = Math.min(0.4, 0.4 * flash).toFixed(3);
 
       var c = s.ctx, i, j;
       c.globalCompositeOperation = "source-over";
@@ -207,14 +219,15 @@
       c.globalCompositeOperation = "lighter";
       c.lineCap = "round";
 
-      /* rockets: ease up, soft head, fading trail */
+      /* rockets: fade in, decelerate as they climb, soft head, thin fading trail */
       for (i = rockets.length - 1; i >= 0; i--) {
-        var r = rockets[i], t = Math.min(1, (now - r.born) / r.dur), e = easeOutQuad(t);
-        var x = r.x0 + (r.x1 - r.x0) * e + Math.sin(t * 9 + r.born) * 1.2 * (1 - t), y = r.y0 + (r.y1 - r.y0) * e;
-        if (now - r.lastTrail > 16) { r.lastTrail = now; sparks.push({ x: x, y: y, vx: rand(-0.2, 0.2), vy: rand(0.3, 0.8), life: 0.7, d: 0.035, r: 0.9, g: 0.02 }); }
-        var head = c.createRadialGradient(x, y, 0, x, y, 7);
-        head.addColorStop(0, "rgba(255,240,205," + (0.9 * (1 - t * 0.3)).toFixed(3) + ")"); head.addColorStop(1, "rgba(255,200,120,0)");
-        c.fillStyle = head; c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill();
+        var r = rockets[i], t = Math.min(1, (now - r.born) / r.dur), e = easeOutCubic(t), z = r.spot.z;
+        var x = r.x0 + (r.x1 - r.x0) * e + Math.sin(t * 7 + r.born) * (1 - t), y = r.y0 + (r.y1 - r.y0) * e;
+        var vis = smooth(0, 0.12, t) * (0.55 + 0.45 * z);
+        if (now - r.lastTrail > 22) { r.lastTrail = now; sparks.push({ x: x, y: y, vx: rand(-0.15, 0.15), vy: rand(0.2, 0.6), life: 0.6 * vis, d: 0.03, r: 0.8, g: 0.015 }); }
+        var hr = 4 + 3 * z, head = c.createRadialGradient(x, y, 0, x, y, hr);
+        head.addColorStop(0, "rgba(255,240,205," + (0.85 * vis * (1 - 0.4 * t)).toFixed(3) + ")"); head.addColorStop(1, "rgba(255,200,120,0)");
+        c.fillStyle = head; c.beginPath(); c.arc(x, y, hr, 0, 6.283); c.fill();
         if (t >= 1) { explode(r, now); rockets.splice(i, 1); }
       }
 
@@ -222,35 +235,35 @@
       for (i = shells.length - 1; i >= 0; i--) {
         var sh = shells[i], st0 = (now - sh.born) / sh.dur;
         if (st0 >= 1) { shells.splice(i, 1); continue; }
-        // opening flash: a soft glow that swells and fades over the first ~300 ms
-        var fl = 1 - smooth(0, 0.16, st0);
-        if (fl > 0) {
-          var fr = sh.R * (0.25 + 0.55 * easeOutCubic(Math.min(1, st0 / 0.16)));
+        // opening glow: swells softly and fades
+        var fl = smooth(0, 0.06, st0) * (1 - smooth(0.06, 0.3, st0));
+        if (fl > 0.01) {
+          var fr = sh.R * (0.3 + 0.5 * easeOutCubic(Math.min(1, st0 / 0.3))), fc = sh.b;
           var g = c.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, fr);
-          var fc = sh.b;
-          g.addColorStop(0, "rgba(" + ((255 + fc[0]) >> 1) + "," + ((255 + fc[1]) >> 1) + "," + ((255 + fc[2]) >> 1) + "," + (0.34 * fl).toFixed(3) + ")");
+          g.addColorStop(0, "rgba(" + ((255 + fc[0]) >> 1) + "," + ((255 + fc[1]) >> 1) + "," + ((255 + fc[2]) >> 1) + "," + (0.26 * fl * sh.glow).toFixed(3) + ")");
           g.addColorStop(1, "rgba(" + fc[0] + "," + fc[1] + "," + fc[2] + ",0)");
           c.fillStyle = g; c.beginPath(); c.arc(sh.x, sh.y, fr, 0, 6.283); c.fill();
         }
-        var fadeIn = smooth(0, 0.05, st0), fadeOut = 1 - smooth(sh.type === "willow" ? 0.45 : 0.5, 1, st0);
-        var alpha = fadeIn * fadeOut, tail = sh.type === "willow" ? 0.1 : 0.045;
+        var fadeIn = smooth(0, 0.04, st0), fadeOut = 1 - Math.pow(smooth(sh.type === "willow" ? 0.4 : 0.45, 1, st0), 1.3);
+        var alpha = fadeIn * fadeOut * sh.glow, tail = sh.type === "willow" ? 0.09 : 0.04;
         var rgbA = sh.a.join(","), rgbB = sh.b.join(",");
         if (sh.type === "change") {                                  // the whole burst shifts colour as it opens
-          var m = smooth(0.32, 0.6, st0);
+          var m = smooth(0.3, 0.6, st0);
           rgbA = rgbB = Math.round(sh.a[0] + (sh.b[0] - sh.a[0]) * m) + "," + Math.round(sh.a[1] + (sh.b[1] - sh.a[1]) * m) + "," + Math.round(sh.a[2] + (sh.b[2] - sh.a[2]) * m);
         }
+        var shrink = 0.5 + 0.5 * (1 - easeOutCubic(st0));
         for (j = 0; j < sh.stars.length; j++) {
           var st = sh.stars[j], p = starPos(sh, st, st0), q = starPos(sh, st, Math.max(0, st0 - tail));
           var a = alpha;
-          if (sh.type === "crackle" && st0 > 0.45) a *= 0.35 + 0.65 * Math.abs(Math.sin(now * 0.03 + st.tw));
-          else a *= 0.85 + 0.15 * Math.sin(now * 0.012 + st.tw);
+          if (sh.type === "crackle" && st0 > 0.45) a *= 0.4 + 0.6 * Math.abs(Math.sin(now * 0.025 + st.tw));
+          else a *= 0.9 + 0.1 * Math.sin(now * 0.01 + st.tw);
           var rgb = sh.type === "twotone" && st.inner ? rgbA : rgbB;
-          c.strokeStyle = "rgba(" + rgb + "," + (a * 0.5).toFixed(3) + ")"; c.lineWidth = st.size * 0.9;   // streak
+          c.strokeStyle = "rgba(" + rgb + "," + (a * 0.45).toFixed(3) + ")"; c.lineWidth = st.size * 0.85;   // streak
           c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(p.x, p.y); c.stroke();
-          c.fillStyle = "rgba(" + rgb + "," + (a * 0.14).toFixed(3) + ")";                                   // glow
+          c.fillStyle = "rgba(" + rgb + "," + (a * 0.13).toFixed(3) + ")";                                    // glow
           c.beginPath(); c.arc(p.x, p.y, st.size * 3.2, 0, 6.283); c.fill();
-          c.fillStyle = "rgba(" + rgb + "," + a.toFixed(3) + ")";                                            // core
-          c.beginPath(); c.arc(p.x, p.y, st.size * (0.55 + 0.45 * (1 - st0)), 0, 6.283); c.fill();
+          c.fillStyle = "rgba(" + rgb + "," + a.toFixed(3) + ")";                                             // core
+          c.beginPath(); c.arc(p.x, p.y, st.size * shrink, 0, 6.283); c.fill();
         }
       }
 
@@ -271,23 +284,23 @@
     }
     function start() { if (!running && visible && !document.hidden) { running = true; last = 0; requestAnimationFrame(tick); } }
     function encore(count) {
-      if (queue.length > 2) return;
-      plan(count, 150, count * 450);
+      if (queue.length > 1) return;
+      plan(count, 200, count * 700);
       start();
     }
     FX.heroEncore = encore;
 
-    plan(mobile() ? 10 : 18, 650, mobile() ? 8000 : 9500);
+    plan(mobile() ? 6 : 10, 700, mobile() ? 7500 : 9000);
 
     var seenAway = false;
     onVisible(cv, function (vis) {
       visible = vis;
       if (!vis) { seenAway = true; running = false; queue = []; return; }
-      if (seenAway) { seenAway = false; encore(mobile() ? 3 : 4); } else start();
+      if (seenAway) { seenAway = false; encore(mobile() ? 2 : 3); } else start();
     });
     document.addEventListener("visibilitychange", function () { if (document.hidden) { running = false; } else start(); });
     var cta = $(".hero .btn-gold");
-    if (cta && window.matchMedia("(hover: hover)").matches) cta.addEventListener("mouseenter", function () { encore(3); });
+    if (cta && window.matchMedia("(hover: hover)").matches) cta.addEventListener("mouseenter", function () { encore(2); });
     start();
   })();
 

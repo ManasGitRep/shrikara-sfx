@@ -34,6 +34,8 @@
   mix-blend-mode: screen;
 }
 .hero-foot { z-index: 1; }
+/* far-away fireworks may pass softly behind the headline: a gentle shadow keeps the text crisp */
+.hero-title, .hero-sub, .hero-deva { text-shadow: 0 2px 22px rgba(8, 6, 4, .85), 0 0 2px rgba(8, 6, 4, .6); }
 
 /* ---------- 2. Kinetic headlines (word masks) ---------- */
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
