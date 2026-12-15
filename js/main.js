@@ -93,32 +93,34 @@
       lastW = window.innerWidth; s = sizeCanvas(cv, cap());
     });
     var mobile = function () { return s.w < 720; };
-    var small = function () { return s.w < 900; };              // phones and tablets: bursts may be cut by the screen edge
+
     var easeOutCubic = function (t) { return 1 - Math.pow(1 - t, 3); };
     var easeOutQuad = function (t) { return 1 - (1 - t) * (1 - t); };
     var smooth = function (a, b, t) { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
     function navH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 76; }
 
     /* ---- placement ---- */
-    function textBox() {
-      var h = hero.getBoundingClientRect(), r = content.getBoundingClientRect();
-      return { l: r.left - h.left, r: r.right - h.left, t: r.top - h.top, b: r.bottom - h.top };
+    function boxOf(el, h) {
+      var r = el.getBoundingClientRect();
+      return { l: r.left - h.left, r: r.right - h.left, t: r.top - h.top, b: r.bottom - h.top, w: r.width };
+    }
+    function textBox() { return boxOf(content, hero.getBoundingClientRect()); }
+    function navBoxes() {            // menu links, logo and buttons that are showing: bursts keep off them too
+      var h = hero.getBoundingClientRect();
+      return $$(".nav-left, .nav-logo, .nav-right").map(function (el) { return boxOf(el, h); }).filter(function (b) { return b.w > 0; });
+    }
+    function gap(b, x, y) {
+      var dx = Math.max(b.l - x, 0, x - b.r), dy = Math.max(b.t - y, 0, y - b.b);
+      return Math.sqrt(dx * dx + dy * dy);
     }
     function pickSpot(R) {
-      var k = textBox(), top = navH(), crop = small(), best = null, bestScore = -1e9;
+      var k = textBox(), nav = navBoxes(), top = navH(), best = null, bestScore = -1e9;
       for (var attempt = 0; attempt < 3 && !best; attempt++) {
         for (var i = 0; i < 40; i++) {
-          var x, y;
-          if (crop) {                                                  // may run past the screen edges and behind the menu/booking bar
-            x = rand(-0.22 * R, s.w + 0.22 * R);
-            y = rand(top * 0.3, s.h + 0.1 * R);
-          } else {
-            x = rand(R + 12, s.w - R - 12);
-            y = rand(top + R * 0.75, s.h * 0.74 - R * 0.4);
-          }
-          var dx = Math.max(k.l - x, 0, x - k.r), dy = Math.max(k.t - y, 0, y - k.b);
-          var clear = Math.sqrt(dx * dx + dy * dy);
-          if (clear < R * (crop ? 0.8 : 0.9)) continue;                // keep the burst off the text
+          // on every screen, bursts may run past the edges and behind the menu or booking bar, like a real view of the sky
+          var x = rand(-0.22 * R, s.w + 0.22 * R), y = rand(top * 0.3, s.h + 0.1 * R);
+          if (gap(k, x, y) < R * 0.8) continue;                        // keep the burst off the text
+          if (nav.some(function (b) { return gap(b, x, y) < R * 0.6; })) continue;   // and off the menu
           var spread = 400;
           recent.forEach(function (o) { spread = Math.min(spread, Math.hypot(o.x - x, o.y - y) - (o.R + R) * 0.85); });
           var isLeft = x < s.w / 2;
@@ -127,7 +129,7 @@
         }
         if (!best) R *= 0.78;                                            // not enough room: try a smaller burst
       }
-      if (!best) best = crop ? { x: rand(0.2, 0.8) * s.w, y: top * 0.4, R: R } : { x: Math.random() < 0.5 ? R + 20 : s.w - R - 20, y: top + R + 20, R: R };
+      if (!best) best = { x: Math.random() < 0.5 ? -0.15 * R : s.w + 0.15 * R, y: s.h * rand(0.55, 0.85), R: R };
       recent.push(best); if (recent.length > 5) recent.shift();
       side += best.x < s.w / 2 ? 1 : -1;
       return best;
@@ -144,7 +146,7 @@
       queue.sort(function (a, b) { return a.at - b.at; });
     }
     function launch(now) {
-      var R0 = small() ? Math.max(70, Math.min(150, Math.min(s.w, s.h) * rand(0.24, 0.34))) : rand(80, 138) * Math.min(1.15, s.h / 860);
+      var R0 = Math.max(70, Math.min(190, Math.min(s.w, s.h) * rand(0.2, 0.3)));   // same look everywhere, scaled to the screen
       var spot = pickSpot(R0);
       var roll = Math.random(), type, a, b;
       if (roll < 0.30) { type = "peony"; a = b = pick(BRIGHT); }
