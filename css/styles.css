@@ -329,6 +329,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   padding: 0 18px; background: var(--bg);
   font: 400 4.5rem/1 var(--font-display); color: var(--gold);
 }
+.note-portrait {                                /* arched gold frame */
+  width: clamp(190px, 24vw, 250px); aspect-ratio: 4 / 5; padding: 8px;
+  border: 1px solid var(--line); border-radius: 999px 999px 4px 4px;
+}
+.note-portrait img {
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%;
+  border-radius: 999px 999px 2px 2px; filter: saturate(.92) contrast(1.03);
+}
 .founders-note blockquote { margin: 0; display: grid; gap: 18px; }
 .founders-note blockquote p { color: var(--muted); font-size: 1.0625rem; line-height: 1.85; max-width: 62ch; margin-inline: auto; }
 .founders-note .note-lead { font: 400 clamp(1.375rem, 1.1rem + 1vw, 1.875rem)/1.35 var(--font-display); color: var(--text) !important; max-width: 30ch !important; text-wrap: balance; }
