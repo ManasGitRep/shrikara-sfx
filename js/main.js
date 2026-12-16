@@ -508,6 +508,35 @@
         if (c === 230) { emit.confetti(s.w * 0.5, 160); flash = 0.7; }
       }
     };
+    /* ---- flame projectors ---- */
+    var flameSprites = null, heat = 0;
+    function makeFlameSprites() {             // soft glows in the colours fire passes through as it cools
+      return [[255, 214, 140], [255, 178, 62], [255, 118, 28], [196, 46, 12]].map(function (c) {
+        var g = document.createElement("canvas"); g.width = g.height = 64;
+        var x = g.getContext("2d"), r = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+        r.addColorStop(0, "rgba(" + c + ",1)"); r.addColorStop(0.45, "rgba(" + c + ",.55)"); r.addColorStop(1, "rgba(" + c + ",0)");
+        x.fillStyle = r; x.fillRect(0, 0, 64, 64); return g;
+      });
+    }
+    emit.flame = function (x, n) {
+      var u = s.w / 420;
+      for (var i = 0; i < n; i++) parts.push({ k: "flame", x: x + rand(-5, 5) * u, y: floorY() - 3, vx: rand(-1.3, 1.3) * u, vy: -rand(11, 15.5) * scale(),
+        size: rand(11, 17) * u, life: 1, d: rand(0.022, 0.032), ph: rand(0, 6.28) });
+      if (Math.random() < 0.5) parts.push({ k: "spark", x: x + rand(-6, 6), y: floorY() - rand(20, 80) * u, vx: rand(-0.9, 0.9), vy: -rand(2, 4) * scale(), life: 0.8, d: rand(0.015, 0.025), r: rand(0.7, 1.3), g: 0.05 });
+    };
+    modes.flame = function () {
+      var c = t % 260, xs = [0.2, 0.5, 0.8], on = [];
+      if (c < 36) on = [0]; else if (c >= 55 && c < 91) on = [2]; else if (c >= 110 && c < 146) on = [1]; else if (c >= 175 && c < 222) on = [0, 1, 2];
+      if (c === 0 || c === 55 || c === 110 || c === 175) flash = Math.min(1, flash + (c === 175 ? 0.6 : 0.35));
+      on.forEach(function (k) { emit.flame(s.w * xs[k], 8); });
+      if (c === 40 || c === 95 || c === 150 || c === 226) {   // the burst dies into a wisp of smoke
+        (c === 226 ? xs : [xs[c === 40 ? 0 : c === 95 ? 2 : 1]]).forEach(function (fx) {
+          var u = s.w / 420;
+          parts.push({ k: "fog", layer: 1, x: s.w * fx, y: floorY() - s.h * 0.55, vx: rand(-0.2, 0.2) * u, vy: -rand(0.2, 0.4) * u,
+            size: rand(50, 80) * u, grow: 0.5 * u, rot: rand(0, 6.28), vr: rand(-0.006, 0.006), life: 1, d: 0.006, amax: 0.16, spr: (Math.random() * 5) | 0, sway: rand(0, 6.28) });
+        });
+      }
+    };
     var hazy = { smoke: 1, stage: 0.8 };
 
     function step() {
@@ -522,6 +551,12 @@
         else if (p.k === "glint") { p.x += p.vx; p.y += p.vy; p.vy += 0.02; }
         else if (p.k === "vapour") { p.x += p.vx; p.y += p.vy; p.vy *= 0.94; p.r += p.grow; }
         else if (p.k === "conf") { p.vy += 0.075; p.vx *= 0.975; p.vy *= 0.975; if (p.vy > 0) { p.vy = Math.min(p.vy, 0.95); p.x += Math.sin(t * 0.06 + p.ph) * 0.7; } p.x += p.vx; p.y += p.vy; p.rot += p.vr; }
+        else if (p.k === "flame") {           // shoots up, slows, widens and flickers as it cools
+          var age = 1 - p.life;
+          p.vy = p.vy * 0.93 - 0.08 * scale();
+          p.vx = p.vx * 0.94 + Math.sin(t * 0.35 + p.ph) * 0.35 * age + rand(-0.25, 0.25) * age;   // more turbulent as it rises
+          p.x += p.vx; p.y += p.vy; p.size *= 1.045;
+        }
         else if (p.k === "fog") {
           p.vx *= 0.986; p.vy *= 0.992; p.x += p.vx; p.rot += p.vr; p.size += p.grow; p.grow *= 0.998;
           if (p.layer === 1) p.x += Math.sin(t * 0.02 + p.sway) * 0.25;
@@ -591,6 +626,24 @@
         rg.addColorStop(0, "rgba(" + col + "," + a.toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + col + ",0)");
         c.fillStyle = rg; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
       });
+      // flames: additive glows, white-yellow at the nozzle cooling to orange and deep red as they rise
+      var nFlame = 0;
+      for (var fl = 0; fl < parts.length; fl++) if (parts[fl].k === "flame") nFlame++;
+      heat += (Math.min(1, nFlame / 220) - heat) * 0.15;
+      if (heat > 0.01) {
+        if (!flameSprites) flameSprites = makeFlameSprites();
+        var hg = c.createLinearGradient(0, fy - s.h * 0.35, 0, s.h);
+        hg.addColorStop(0, "rgba(255,120,30,0)"); hg.addColorStop(0.7, "rgba(255,120,30," + (0.22 * heat).toFixed(3) + ")"); hg.addColorStop(1, "rgba(255,120,30,0)");
+        c.fillStyle = hg; c.fillRect(0, fy - s.h * 0.35, s.w, s.h * 0.35 + (s.h - fy));
+        c.globalCompositeOperation = "lighter";
+        parts.forEach(function (p) {
+          if (p.k !== "flame") return;
+          var age = 1 - p.life, idx = age < 0.07 ? 0 : age < 0.24 ? 1 : age < 0.62 ? 2 : 3;
+          c.globalAlpha = Math.pow(p.life, 0.8) * (idx === 0 ? 0.26 : idx === 3 ? 0.26 : 0.24);
+          c.drawImage(flameSprites[idx], p.x - p.size, p.y - p.size * 1.35, p.size * 2, p.size * 2.7);   // tall licks of flame
+        });
+        c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+      }
       // confetti (foil pieces glint as they turn)
       parts.forEach(function (p) {
         if (p.k !== "conf") return;
@@ -644,7 +697,7 @@
     }
     function still() {          // reduced motion: draw one settled frame
       parts = []; t = 0;
-      for (var i = 0; i < (mode === "confetti" ? 60 : mode === "fireworks" ? 95 : mode === "smoke" || mode === "stage" ? 320 : 70); i++) step();
+      for (var i = 0; i < (mode === "confetti" ? 60 : mode === "fireworks" ? 95 : mode === "smoke" || mode === "stage" ? 320 : mode === "flame" ? 190 : 70); i++) step();
       flash = 0; draw();
     }
 

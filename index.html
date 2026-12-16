@@ -20,8 +20,8 @@
 
   <link rel="preload" as="image" href="assets/img/satin-hero.jpg" media="(min-width: 721px)">
   <link rel="preload" as="image" href="assets/img/satin-hero-mobile.jpg" media="(max-width: 720px)">
-  <link rel="stylesheet" href="css/styles.css?v=20261217a">
-  <link rel="stylesheet" href="css/motion.css?v=20261217a">
+  <link rel="stylesheet" href="css/styles.css?v=20261217b">
+  <link rel="stylesheet" href="css/motion.css?v=20261217b">
   <script>
     /* Enable animations only when scripts run; if they fail to start, show everything. */
     var de = document.documentElement;
@@ -252,6 +252,7 @@
               <label class="chip"><input type="checkbox" name="services" value="Smoke Effects"><span>Smoke</span></label>
               <label class="chip"><input type="checkbox" name="services" value="Fireworks Synchronisation"><span>Fireworks</span></label>
               <label class="chip"><input type="checkbox" name="services" value="Stage FX"><span>Stage FX</span></label>
+              <label class="chip"><input type="checkbox" name="services" value="Flame Effects"><span>Flame Effects</span></label>
               <label class="chip"><input type="checkbox" name="services" value="Not sure, please suggest"><span>Not sure, suggest for me</span></label>
             </div>
           </fieldset>
@@ -287,7 +288,7 @@
     <section class="section effects" id="effects" aria-labelledby="effects-title">
       <header class="section-head">
         <p class="eyebrow">Signature effects</p>
-        <h2 id="effects-title">Seven ways to light up a moment</h2>
+        <h2 id="effects-title">Eight ways to light up a moment</h2>
         <p class="section-lede">Choose an effect to see what it does. Every one can be timed to a single moment, like the entry, the varmala or the cake, or combined into a full show.</p>
       </header>
 
@@ -374,6 +375,16 @@
               <div class="effect-slot" data-slot></div>
               <p>Effects combined around your stage and planned to the running order of your event.</p>
               <a class="link-small" href="#book" data-service="Stage FX">Enquire for this</a>
+            </div>
+          </li>
+          <li class="effect" data-effect="flame">
+            <button class="effect-name" type="button" aria-expanded="false" aria-controls="fx-flame">
+              <span class="effect-num" aria-hidden="true">VIII</span>Flame Effects
+            </button>
+            <div class="effect-detail" id="fx-flame" hidden>
+              <div class="effect-slot" data-slot></div>
+              <p>Columns of fire that burst up on cue, for grand entries, stage reveals and the high points of a show.</p>
+              <a class="link-small" href="#book" data-service="Flame Effects">Enquire for this</a>
             </div>
           </li>
         </ol>
@@ -533,6 +544,7 @@
           <li><a href="#effects" data-open-effect="smoke">Smoke</a></li>
           <li><a href="#effects" data-open-effect="fireworks">Fireworks Sync</a></li>
           <li><a href="#effects" data-open-effect="stage">Stage FX</a></li>
+          <li><a href="#effects" data-open-effect="flame">Flame Effects</a></li>
         </ul>
       </nav>
       <div class="footer-col">
@@ -566,9 +578,9 @@
 
   <canvas class="burst-layer" data-burst aria-hidden="true"></canvas>
 
-  <script src="js/config.js?v=20261217a"></script>
-  <script src="js/main.js?v=20261217a" defer></script>
-  <script src="js/motion.js?v=20261217a" defer></script>
-  <script src="js/enquiry.js?v=20261217a" defer></script>
+  <script src="js/config.js?v=20261217b"></script>
+  <script src="js/main.js?v=20261217b" defer></script>
+  <script src="js/motion.js?v=20261217b" defer></script>
+  <script src="js/enquiry.js?v=20261217b" defer></script>
 </body>
 </html>

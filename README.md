@@ -135,7 +135,7 @@ Two extra files add all of the motion. They use no libraries, so the site loads 
 | Scrolling | Smooth scrolling: mouse-wheel and trackpad scrolling eases instead of jumping, and menu and button links glide to their section. Keyboard, scrollbar and text boxes work as normal. | ✓ | Native touch scrolling |
 | Headlines | Section titles appear word by word | ✓ | ✓ |
 | Dividers | Thin gold lines draw in. Only the last one, before the closing call to action, has the diamond ornament. | ✓ | ✓ |
-| Services | **Pinned story.** The section stays in place while scrolling steps through all 7 effects with a counter and progress bar. | ✓ | Tap-to-open list |
+| Services | **Pinned story.** The section stays in place while scrolling steps through all 8 effects with a counter and progress bar. | ✓ | Tap-to-open list |
 | Weddings image | Unmasks, then moves slightly as you scroll | ✓ | Unmask only |
 | Our Work | A label slides up on hover, and the cursor shows "Drag" or "View" | ✓ | Labels always shown on real photos |
 | Buttons | Gold buttons drift slightly towards the mouse | ✓ | Off |
