@@ -334,30 +334,30 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .note-portrait { position: relative; width: clamp(200px, 22vw, 250px); aspect-ratio: 1 / 1; padding: 16px; margin-bottom: 4px; }
 .note-portrait::before {                         /* warm glow behind the frame */
   content: ""; position: absolute; inset: 4px; border-radius: 50%; z-index: -1;
-  box-shadow: 0 0 46px -6px rgba(226, 183, 92, .38), 0 18px 50px -20px rgba(226, 183, 92, .45);
+  box-shadow: 0 0 36px -10px rgba(226, 183, 92, .18);
 }
 .portrait-ornament { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.portrait-ornament .beads { fill: none; stroke: #e2b75c; stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 0 2.15; opacity: .85; }
-.portrait-ornament .hair { fill: none; stroke: rgba(226, 183, 92, .45); stroke-width: .35; }
-.portrait-ornament .gem { fill: #f3d58a; stroke: #8a6424; stroke-width: .3; }
+.portrait-ornament .beads { fill: none; stroke: #c9a35a; stroke-width: .7; stroke-linecap: round; stroke-dasharray: 0 2.4; opacity: .55; }
+.portrait-ornament .hair { fill: none; stroke: rgba(226, 183, 92, .28); stroke-width: .3; }
+.portrait-ornament .gem { fill: #c9a35a; stroke: none; opacity: .8; transform-box: fill-box; transform-origin: center; transform: scale(.72); }
 .portrait-band {
-  position: relative; width: 100%; height: 100%; border-radius: 50%; padding: 6px; overflow: hidden;
-  background: conic-gradient(from 200deg, #7a5520, #e9c46a 12%, #fff0c2 20%, #c9973f 32%, #6e4d1c 45%, #d9ad55 58%, #fbe7a6 68%, #b9893a 80%, #7a5520);
-  box-shadow: inset 0 0 0 1px rgba(255, 240, 200, .35), 0 0 0 1px rgba(80, 56, 20, .8);
+  position: relative; width: 100%; height: 100%; border-radius: 50%; padding: 4px; overflow: hidden;
+  background: conic-gradient(from 200deg, #6d5126, #b8924c 15%, #d9bc7e 24%, #a8823f 36%, #6a4e24 50%, #a98744 62%, #cfb276 72%, #94723a 84%, #6d5126);
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 200, .14), 0 0 0 1px rgba(60, 44, 20, .7);
 }
 .portrait-band::after {                          /* slow light sweep across the gold band */
   content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0 78%, rgba(255, 250, 230, .75) 86%, transparent 94%);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
-          mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
-  mix-blend-mode: screen; animation: portrait-sweep 7s linear infinite;
+  background: conic-gradient(from 0deg, transparent 0 80%, rgba(255, 248, 225, .28) 87%, transparent 94%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
+  mix-blend-mode: screen; animation: portrait-sweep 12s linear infinite;
 }
 @keyframes portrait-sweep { to { transform: rotate(360deg); } }
 .note-portrait img {
   display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
-  border-radius: 50%; border: 3px solid #0b0907; filter: saturate(.92) contrast(1.03);
+  border-radius: 50%; border: 2px solid #0b0907; filter: saturate(.92) contrast(1.03);
 }
-@media (prefers-reduced-motion: reduce) { .portrait-band::after { animation: none; opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .portrait-band::after { animation: none; opacity: .4; } }
 .founders-note blockquote { margin: 0; display: grid; gap: 18px; }
 .founders-note blockquote p { color: var(--muted); font-size: 1.0625rem; line-height: 1.85; max-width: 62ch; margin-inline: auto; }
 .founders-note .note-lead { font: 400 clamp(1.375rem, 1.1rem + 1vw, 1.875rem)/1.35 var(--font-display); color: var(--text) !important; max-width: 30ch !important; text-wrap: balance; }
