@@ -511,7 +511,7 @@
     /* ---- flame projectors ---- */
     var flameSprites = null, heat = 0;
     function makeFlameSprites() {             // ragged, noise-textured fire licks in the colours fire passes through as it cools
-      var cols = [[255, 226, 160], [255, 182, 60], [255, 112, 22], [190, 40, 10], [26, 14, 8]], N = 64, out = [];
+      var cols = [[255, 214, 128], [255, 172, 52], [255, 108, 20], [190, 40, 10], [26, 14, 8]], N = 64, out = [];
       cols.forEach(function (c, ci) {
         var set = [];
         for (var v = 0; v < 3; v++) {
@@ -539,24 +539,36 @@
       });
       return out;
     }
-    emit.flame = function (x, n) {
+    /* Flame projectors along an aisle, as at a real entry: two rows of machines receding into the distance
+       (near ones bigger), firing tall, slender, ragged columns in pairs and sequences. */
+    function nozzles() {
+      var rows = [[0.33, 0.705, 0.58], [0.225, 0.785, 0.78], [0.1, 0.9, 1]];   // [x from edge, box top y, depth scale]: far → near
+      var out = [];
+      rows.forEach(function (r, i) {
+        out.push({ x: s.w * r[0], y: s.h * r[1], sc: r[2], id: "L" + i });
+        out.push({ x: s.w * (1 - r[0]), y: s.h * r[1], sc: r[2], id: "R" + i });
+      });
+      return out;   // order: L0 R0 L1 R1 L2 R2 (far pair, mid pair, near pair)
+    }
+    var nozzleHeat = {};
+    emit.flame = function (nz, n) {
       var u = s.w / 420;
-      for (var i = 0; i < n; i++) parts.push({ k: "flame", x: x + rand(-4, 4) * u, y: floorY() - 3, vx: rand(-1.1, 1.1) * u, vy: -rand(20, 26) * scale(),
-        size: rand(9, 14) * u, life: 1, d: rand(0.03, 0.045), ph: rand(0, 6.28), fl: rand(0.9, 1.6), v: (Math.random() * 3) | 0, rot: rand(-0.4, 0.4) });
-      if (Math.random() < 0.8) parts.push({ k: "spark", x: x + rand(-8, 8), y: floorY() - rand(30, 140) * u, vx: rand(-1.6, 1.6), vy: -rand(4, 8) * scale(), life: 0.9, d: rand(0.02, 0.035), r: rand(0.7, 1.4), g: 0.07 });
+      for (var i = 0; i < n; i++) parts.push({ k: "flame", x: nz.x + rand(-3, 3) * u * nz.sc, y: nz.y - 2, vx: rand(-0.55, 0.55) * u * nz.sc, vy: -rand(22, 27) * scale() * nz.sc,
+        size: rand(10, 15) * u * nz.sc, sc: nz.sc, life: 1, d: rand(0.028, 0.04), ph: rand(0, 6.28), fl: rand(0.9, 1.7), v: (Math.random() * 3) | 0, rot: rand(-0.15, 0.15) });
+      if (Math.random() < 0.35) parts.push({ k: "spark", x: nz.x + rand(-6, 6) * nz.sc, y: nz.y - rand(0.35, 0.6) * s.h * nz.sc, vx: rand(-1.2, 1.2), vy: -rand(2, 5) * scale(), life: 0.8, d: rand(0.02, 0.035), r: rand(0.6, 1.2), g: 0.05 });
+      nozzleHeat[nz.id] = 1;
     };
     modes.flame = function () {
-      var c = t % 260, xs = [0.2, 0.5, 0.8], on = [];
-      if (c < 36) on = [0]; else if (c >= 55 && c < 91) on = [2]; else if (c >= 110 && c < 146) on = [1]; else if (c >= 175 && c < 222) on = [0, 1, 2];
-      if (c === 0 || c === 55 || c === 110 || c === 175) flash = Math.min(1, flash + (c === 175 ? 0.6 : 0.35));
-      on.forEach(function (k) { emit.flame(s.w * xs[k], 12); });
-      if (c === 40 || c === 95 || c === 150 || c === 226) {   // the burst dies into a wisp of smoke
-        (c === 226 ? xs : [xs[c === 40 ? 0 : c === 95 ? 2 : 1]]).forEach(function (fx) {
-          var u = s.w / 420;
-          parts.push({ k: "fog", layer: 1, x: s.w * fx, y: floorY() - s.h * 0.55, vx: rand(-0.2, 0.2) * u, vy: -rand(0.2, 0.4) * u,
-            size: rand(50, 80) * u, grow: 0.5 * u, rot: rand(0, 6.28), vr: rand(-0.006, 0.006), life: 1, d: 0.006, amax: 0.16, spr: (Math.random() * 5) | 0, sway: rand(0, 6.28) });
-        });
-      }
+      var c = t % 300, nz = nozzles(), fire = [];
+      if (c < 32) fire = [0, 1];                      // far pair
+      else if (c >= 38 && c < 70) fire = [2, 3];      // mid pair
+      else if (c >= 76 && c < 108) fire = [4, 5];     // near pair
+      else if (c >= 130 && c < 166) fire = [0, 2, 4]; // left row
+      else if (c >= 172 && c < 208) fire = [1, 3, 5]; // right row
+      else if (c >= 228 && c < 276) fire = [0, 1, 2, 3, 4, 5];
+      if (c === 76 || c === 228) flash = Math.min(1, flash + (c === 220 ? 0.45 : 0.25));
+      fire.forEach(function (k) { emit.flame(nz[k], 13); });
+      for (var id in nozzleHeat) nozzleHeat[id] *= 0.9;
     };
     var hazy = { smoke: 1, stage: 0.8 };
 
@@ -572,12 +584,11 @@
         else if (p.k === "glint") { p.x += p.vx; p.y += p.vy; p.vy += 0.02; }
         else if (p.k === "vapour") { p.x += p.vx; p.y += p.vy; p.vy *= 0.94; p.r += p.grow; }
         else if (p.k === "conf") { p.vy += 0.075; p.vx *= 0.975; p.vy *= 0.975; if (p.vy > 0) { p.vy = Math.min(p.vy, 0.95); p.x += Math.sin(t * 0.06 + p.ph) * 0.7; } p.x += p.vx; p.y += p.vy; p.rot += p.vr; }
-        else if (p.k === "flame") {           // shoots up, slows, widens and flickers as it cools
+        else if (p.k === "flame") {           // shoots up in a slender column, ragged and flickering, tearing into tongues at the top
           var age = 1 - p.life;
-          p.vy = p.vy * 0.9 - 0.16 * scale();                                       // bursts out fast, brakes, then buoyancy carries it
-          p.vx = p.vx * 0.9 + Math.sin(p.y * 0.045 + t * 0.55 + p.ph) * 0.9 * age     // curling turbulence, stronger higher up
-                 + rand(-0.6, 0.6) * age;
-          p.x += p.vx; p.y += p.vy; p.size *= 1.055;
+          p.vy = p.vy * 0.91 - 0.17 * scale() * p.sc;
+          p.vx = p.vx * 0.88 + (Math.sin(p.y * 0.06 + t * 0.7 + p.ph) * 0.5 + rand(-0.45, 0.45)) * age * age * 2 * p.sc;
+          p.x += p.vx; p.y += p.vy; p.size *= 1.042;
         }
         else if (p.k === "fog") {
           p.vx *= 0.986; p.vy *= 0.992; p.x += p.vx; p.rot += p.vr; p.size += p.grow; p.grow *= 0.998;
@@ -596,17 +607,42 @@
       flash *= 0.9;
     }
 
+    function drawAisle(c) {                   // perspective aisle with the projector machines and their glow
+      var nz = nozzles(), u = s.w / 420;
+      var vg = c.createRadialGradient(s.w / 2, s.h * 0.66, 0, s.w / 2, s.h * 0.66, s.w * 0.22);   // warm light at the far end
+      vg.addColorStop(0, "rgba(226,183,92,0.10)"); vg.addColorStop(1, "rgba(226,183,92,0)");
+      c.fillStyle = vg; c.fillRect(0, 0, s.w, s.h);
+      c.strokeStyle = "rgba(226,183,92,0.22)"; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(s.w * 0.3, s.h); c.lineTo(s.w * 0.45, s.h * 0.66); c.moveTo(s.w * 0.7, s.h); c.lineTo(s.w * 0.55, s.h * 0.66); c.stroke();
+      nz.forEach(function (n) {
+        var h = nozzleHeat[n.id] || 0;
+        if (h > 0.02) {                                                   // the ground lights up under a firing machine
+          var gl = c.createRadialGradient(n.x, n.y, 0, n.x, n.y, 70 * u * n.sc);
+          gl.addColorStop(0, "rgba(255,150,50," + (0.35 * h).toFixed(3) + ")"); gl.addColorStop(1, "rgba(255,150,50,0)");
+          c.fillStyle = gl; c.beginPath(); c.arc(n.x, n.y, 70 * u * n.sc, 0, 6.283); c.fill();
+        }
+        var bw = 26 * u * n.sc, bh = 20 * u * n.sc;
+        c.fillStyle = "#121009"; c.fillRect(n.x - bw / 2, n.y, bw, bh);
+        c.fillStyle = "rgba(226,183,92," + (0.45 + 0.5 * h).toFixed(3) + ")"; c.fillRect(n.x - bw / 2, n.y, bw, Math.max(1, 1.2 * n.sc));
+        c.fillStyle = "rgba(255,210,140," + (0.5 + 0.5 * h).toFixed(3) + ")"; c.fillRect(n.x - 2 * n.sc, n.y - 1, 4 * n.sc, 2);   // nozzle
+      });
+    }
+
     function draw() {
       var c = s.ctx, fy = floorY(), energy = Math.min(1, parts.length / 900);
       c.globalCompositeOperation = "source-over";
       c.clearRect(0, 0, s.w, s.h);
 
-      // stage floor light, brighter with activity
-      var g = c.createLinearGradient(0, fy - 70, 0, s.h);
-      var fa = 0.05 + 0.2 * energy + 0.25 * flash;
-      g.addColorStop(0, "rgba(226,183,92,0)"); g.addColorStop(0.55, "rgba(226,183,92," + fa.toFixed(3) + ")"); g.addColorStop(1, "rgba(226,183,92,0)");
-      c.fillStyle = g; c.fillRect(0, fy - 70, s.w, s.h - fy + 70);
-      c.fillStyle = "rgba(226,183,92,0.6)"; c.fillRect(s.w * 0.05, fy, s.w * 0.9, 1);
+      if (mode === "flame") {
+        drawAisle(c);
+      } else {
+        // stage floor light, brighter with activity
+        var g = c.createLinearGradient(0, fy - 70, 0, s.h);
+        var fa = 0.05 + 0.2 * energy + 0.25 * flash;
+        g.addColorStop(0, "rgba(226,183,92,0)"); g.addColorStop(0.55, "rgba(226,183,92," + fa.toFixed(3) + ")"); g.addColorStop(1, "rgba(226,183,92,0)");
+        c.fillStyle = g; c.fillRect(0, fy - 70, s.w, s.h - fy + 70);
+        c.fillStyle = "rgba(226,183,92,0.6)"; c.fillRect(s.w * 0.05, fy, s.w * 0.9, 1);
+      }
 
       if (hazy[mode]) { c.globalCompositeOperation = "lighter"; beams(c, hazy[mode] * 0.45); c.globalCompositeOperation = "source-over"; }
 
@@ -648,27 +684,19 @@
         rg.addColorStop(0, "rgba(" + col + "," + a.toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + col + ",0)");
         c.fillStyle = rg; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
       });
-      // flames: additive glows, white-yellow at the nozzle cooling to orange and deep red as they rise
+      // flames: bright yellow-white inside, orange ragged edges; additive so dense parts burn white
       var nFlame = 0;
       for (var fl = 0; fl < parts.length; fl++) if (parts[fl].k === "flame") nFlame++;
       heat += (Math.min(1, nFlame / 200) - heat) * 0.25;
       if (heat > 0.01) {
         if (!flameSprites) flameSprites = makeFlameSprites();
-        var hg = c.createLinearGradient(0, fy - s.h * 0.35, 0, s.h);
-        hg.addColorStop(0, "rgba(255,120,30,0)"); hg.addColorStop(0.7, "rgba(255,120,30," + (0.22 * heat).toFixed(3) + ")"); hg.addColorStop(1, "rgba(255,120,30,0)");
-        c.fillStyle = hg; c.fillRect(0, fy - s.h * 0.35, s.w, s.h * 0.35 + (s.h - fy));
-        parts.forEach(function (p) {                                              // dark soot at the cooling tips
-          if (p.k !== "flame" || p.life > 0.3) return;
-          c.globalAlpha = (0.3 - p.life) * 1.1;
-          c.drawImage(flameSprites[4][p.v], p.x - p.size * 1.1, p.y - p.size * 1.4, p.size * 2.2, p.size * 2.6);
-        });
         c.globalCompositeOperation = "lighter";
         parts.forEach(function (p) {
           if (p.k !== "flame") return;
-          var age = 1 - p.life, idx = age < 0.06 ? 0 : age < 0.22 ? 1 : age < 0.58 ? 2 : 3;
-          var flick = 0.7 + 0.3 * Math.sin(t * 1.7 * p.fl + p.ph * 3);              // fast flicker
-          var stretch = 1.6 + Math.min(2.2, Math.abs(p.vy) * 0.16);                // licks stretch along their motion
-          c.globalAlpha = Math.pow(p.life, 0.75) * flick * (idx === 0 ? 0.34 : idx === 3 ? 0.24 : 0.28);
+          var age = 1 - p.life, idx = age < 0.14 ? 0 : age < 0.5 ? 1 : age < 0.88 ? 2 : 3;
+          var flick = 0.65 + 0.35 * Math.sin(t * 1.9 * p.fl + p.ph * 3);            // fast flicker
+          var stretch = 2 + Math.min(3.4, Math.abs(p.vy) * 0.2);                  // long licks while fast: slender columns
+          c.globalAlpha = Math.pow(p.life, 0.6) * flick * (idx === 0 ? 0.3 : idx === 3 ? 0.24 : 0.32);
           c.save(); c.translate(p.x, p.y); c.rotate(p.rot + p.vx * 0.04);
           c.drawImage(flameSprites[idx][p.v], -p.size, -p.size * stretch * 0.6, p.size * 2, p.size * stretch);
           c.restore();
