@@ -694,3 +694,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .final h2 { max-width: 14ch; }
   .footer-col[aria-label="Services"] { grid-column: 1 / -1; }
 }
+
+/* ---------- Justified long paragraphs (desktop & large tablet only) ---------- */
+@media (min-width: 900px) {
+  .about-copy p:not(.eyebrow):not(.about-sign),
+  .founders-note blockquote p:not(.note-lead):not(.note-close) {
+    text-align: justify; text-justify: inter-word;
+    -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 7 3 3; text-wrap: pretty;
+  }
+  .founders-note blockquote p:not(.note-lead):not(.note-close) { text-align-last: center; }
+}
