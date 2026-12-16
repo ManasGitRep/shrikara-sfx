@@ -317,8 +317,28 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .about-copy .about-sign { color: var(--gold); font: italic 400 1.25rem/1.4 var(--font-display); }
 @media (max-width: 860px) { .about-grid { grid-template-columns: 1fr; } }
 
+/* ---------- Co-founders' note (inside About) ---------- */
+.founders-note {
+  position: relative; max-width: 760px; margin: clamp(80px, 10vw, 136px) auto 0;
+  padding: clamp(48px, 6vw, 72px) clamp(20px, 5vw, 64px) clamp(40px, 5vw, 56px);
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line-soft);
+  text-align: center; display: grid; gap: 28px; justify-items: center;
+}
+.founders-note::before {                       /* opening quote mark sitting on the top rule */
+  content: "\201C"; position: absolute; top: 0; left: 50%; transform: translate(-50%, -52%);
+  padding: 0 18px; background: var(--bg);
+  font: 400 4.5rem/1 var(--font-display); color: var(--gold);
+}
+.founders-note blockquote { margin: 0; display: grid; gap: 18px; }
+.founders-note blockquote p { color: var(--muted); font-size: 1.0625rem; line-height: 1.85; max-width: 62ch; margin-inline: auto; }
+.founders-note .note-lead { font: 400 clamp(1.375rem, 1.1rem + 1vw, 1.875rem)/1.35 var(--font-display); color: var(--text) !important; max-width: 30ch !important; text-wrap: balance; }
+.founders-note .note-close { font: italic 400 clamp(1.125rem, 1rem + 0.5vw, 1.375rem)/1.5 var(--font-display); color: var(--gold) !important; text-wrap: balance; }
+.founders-note figcaption { display: grid; gap: 6px; justify-items: center; }
+.note-thanks { font: italic 400 1.0625rem/1.4 var(--font-display); color: var(--muted); }
+.note-name { font: 400 1.5rem/1.2 var(--font-display); color: var(--gold); }
+.note-brand { margin-top: 6px; font: 500 var(--fs-xs)/1.4 var(--font-body); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+
 /* ---------- Process ---------- */
-.process { padding-top: 0; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .step { padding: 36px 32px 8px 0; display: grid; gap: 12px; align-content: start; }
 .step + .step { padding-left: 32px; border-left: 1px solid var(--line-soft); }
