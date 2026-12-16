@@ -80,7 +80,7 @@ Visitors click or tap a photo or video to open it full size. Gallery frames are 
 
 ## Content to review before launch
 
-- **About text** (in `index.html`, marked `CLIENT REVIEW`): written only from what is on Instagram. Add your own story, but no figures, years or awards unless they are true.
+- **About text** (in `index.html`): the client's own copy.
 - **Name spelling**: the site uses "Shrikara SFX", matching the logo and Instagram.
 - **Service descriptions**: written to describe each effect without technical or safety claims. Adjust them to how you describe your work.
 
