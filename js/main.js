@@ -113,7 +113,7 @@
     }
     function textRects(h) {                // the actual lines of text, not the whole text block
       var out = [];
-      [".hero-deva", ".hero-title", ".hero-sub"].forEach(function (sel) {
+      [".hero-logo", ".hero-title", ".hero-sub"].forEach(function (sel) {
         var el = $(sel, hero); if (!el) return;
         var rg = document.createRange(); rg.selectNodeContents(el);
         Array.prototype.forEach.call(rg.getClientRects(), function (r) {
