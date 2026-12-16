@@ -39,7 +39,7 @@
   --max: 1200px;
   --gutter: max(20px, env(safe-area-inset-left, 0px));
   --gutter-r: max(20px, env(safe-area-inset-right, 0px));
-  --section-y: clamp(88px, 12vw, 168px);
+  --section-y: clamp(80px, 10vw, 136px);
   --nav-h: 76px;
   --ease: cubic-bezier(.2, .7, .1, 1);
 
@@ -640,4 +640,57 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .js .spark-rule span { transform: none !important; }
   .js .hero-bg img { transform: none !important; }
   .hero-sparks, .burst-layer, .ember { display: none; }
+}
+
+/* ---------- Design refinements (Dec 2026 audit) ---------- */
+/* centred section eyebrows get fine gold flourishes, like an invitation card */
+.section-head .eyebrow { display: inline-flex; align-items: center; gap: 14px; }
+.section-head .eyebrow::before, .section-head .eyebrow::after { content: ""; width: 28px; height: 1px; flex: none; }
+.section-head .eyebrow::before { background: linear-gradient(90deg, transparent, var(--gold)); }
+.section-head .eyebrow::after { background: linear-gradient(270deg, transparent, var(--gold)); }
+.about-copy .eyebrow, .location-copy .eyebrow, .book .eyebrow { display: inline-flex; align-items: center; gap: 12px; }
+.about-copy .eyebrow::before, .location-copy .eyebrow::before, .book .eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); flex: none; }
+
+/* services: less dead space between the heading and the pinned showcase */
+.effects .section-head { margin-bottom: clamp(32px, 4vw, 48px); }
+
+/* founders' note: lead line sits in three calmer lines */
+.founders-note .note-lead { max-width: 34ch !important; }
+
+/* final call to action: two balanced lines and a soft gold glow */
+.final { position: relative; isolation: isolate; }
+.final::before {
+  content: ""; position: absolute; inset: 10% 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 55% at 50% 50%, color-mix(in oklch, var(--gold) 9%, transparent), transparent 70%);
+}
+.final h2 { max-width: 26ch; text-wrap: balance; }
+
+/* footer: services list in two columns; base rule lines up with the content */
+.footer-grid { grid-template-columns: 1.6fr 1.5fr 1fr 1fr; }
+.footer-col[aria-label="Services"] ul { grid-template-columns: repeat(2, max-content); column-gap: 32px; }
+.footer-base { border-top: 0; position: relative; }
+.footer-base::before { content: ""; position: absolute; top: 0; left: var(--gutter); right: var(--gutter-r); height: 1px; background: var(--line-soft); }
+
+/* tablet & phone: nothing should fill the whole screen on its own */
+@media (max-width: 860px) {
+  .about-mark { width: min(100%, 420px); margin-inline: auto; padding: 36px 24px 30px; gap: 12px; }
+  .about-mark img { width: min(168px, 50%); }
+  .about-mark .deva { font-size: 1.5rem; }
+  .about-grid { gap: 48px; }
+  .effect-slot .stage-figure { max-width: 520px; margin-inline: auto; }
+  .occasion-media { aspect-ratio: 16 / 10; }
+  .occasion-body h3 { font-size: var(--fs-lg); }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 640px) and (max-width: 860px) {
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .step, .step + .step { padding: 28px 20px 8px 0; border-bottom: 0; }
+  .step + .step { padding-left: 20px; border-left: 1px solid var(--line-soft); }
+}
+@media (max-width: 600px) {
+  .about-mark { width: min(100%, 320px); padding: 28px 20px 24px; }
+  .about-mark img { width: 132px; }
+  .about-mark .deva { font-size: 1.25rem; }
+  .final h2 { max-width: 14ch; }
+  .footer-col[aria-label="Services"] { grid-column: 1 / -1; }
 }

@@ -80,7 +80,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center;
 }
 .fx-story-copy { display: grid; gap: 28px; align-content: center; }
-.fx-count { font: 400 clamp(3rem, 2rem + 3vw, 5rem)/1 var(--font-display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.fx-count { font: 400 clamp(2.5rem, 1.9rem + 1.8vw, 3.75rem)/1 var(--font-display); color: var(--gold); font-variant-numeric: tabular-nums; }
 .fx-count i { font-style: normal; color: var(--line); font-size: .5em; vertical-align: .55em; margin: 0 .2em; }
 .fx-count [data-fx-total] { font-size: .5em; color: var(--muted); vertical-align: .55em; }
 .fx-story-items { position: relative; min-height: 13rem; }
