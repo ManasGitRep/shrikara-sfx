@@ -10,8 +10,7 @@ window.SHRIKARA = {
      To send every enquiry to one person, keep just that one entry:
      the choice then disappears and the form goes straight to them. */
   contacts: [
-    { name: "Deep Mandloi", phone: "9424322742" },
-    { name: "Rahul Vajpai", phone: "8818888959" }
+    { name: "Deep Mandloi", phone: "9424322742" }
   ],
 
   /* Google Maps link used by every "Get Directions" button. */

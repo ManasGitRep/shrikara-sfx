@@ -36,7 +36,7 @@ To preview locally, open `index.html` in a browser.
 
 | What | How |
 |---|---|
-| Who receives enquiries | `contacts` lists both people, so customers choose. Keep one entry to send every enquiry to that person; the choice then disappears from the form. |
+| Who receives enquiries | `contacts` has one entry (Deep Mandloi), so every enquiry goes to him. Add a second entry and the form lets customers choose. |
 | Show a live Google Map | On Google Maps, open the office, then Share → Embed a map → Copy HTML. Paste only the `src="..."` value into `mapEmbedSrc`. |
 | Add a budget question | Fill `budgetRanges`, e.g. `["Under ₹25,000", "₹25,000 – ₹50,000"]`. Leave it empty to hide the field. |
 | Business name | `brandName` is used in the WhatsApp message. The name also appears in `index.html`: search for "Shrikara SFX". |
