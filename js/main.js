@@ -360,7 +360,37 @@
     var s, mode = "pyro", parts = [], running = false, visible = false, t = 0, flash = 0, MAX = 2600;
     var GOLDS = ["#e2b75c", "#f6e3b0", "#c9973f", "#fff3d1", "#a8742a"], CONF = ["#e2b75c", "#f3e6c4", "#c9973f", "#7a2a2c", "#fff6dc", "#b8862f"];
 
-    function resize() { s = sizeCanvas(cv); }
+    /* smoke: an offscreen layer (so stage light can shine through it) and puff textures */
+    var fogCv = document.createElement("canvas"), fctx = fogCv.getContext("2d"), puffs = null;
+    function resize() { s = sizeCanvas(cv); fogCv.width = cv.width; fogCv.height = cv.height; fctx.setTransform(cv.width / s.w, 0, 0, cv.height / s.h, 0, 0); }
+    function makePuffs() {                    // billowy smoke textures from layered value noise, built once
+      var out = [], N = 144;
+      for (var k = 0; k < 5; k++) {
+        var grid = [], G = 9;
+        for (var gi = 0; gi < (G + 1) * (G + 1) * 4; gi++) grid.push(Math.random());
+        var noise = function (x, y, o) {
+          var g = G, xi = Math.floor(x * g), yi = Math.floor(y * g), xf = x * g - xi, yf = y * g - yi;
+          var sx = xf * xf * (3 - 2 * xf), sy = yf * yf * (3 - 2 * yf), off = o * (G + 1) * (G + 1);
+          var at = function (a, b) { return grid[off + ((b % (G + 1)) * (G + 1) + (a % (G + 1)))]; };
+          var top = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * sx, bot = at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * sx;
+          return top + (bot - top) * sy;
+        };
+        var pc = document.createElement("canvas"); pc.width = pc.height = N;
+        var px = pc.getContext("2d"), img = px.createImageData(N, N), d = img.data;
+        for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+          var u = x / N, v = y / N, n = 0, amp = 0.5, f = 1, tot = 0;
+          for (var o = 0; o < 4; o++) { n += amp * noise((u * f) % 1, (v * f) % 1, o); tot += amp; amp *= 0.5; f *= 2; }
+          n /= tot;
+          var dx = u - 0.5, dy = v - 0.5, r = Math.sqrt(dx * dx + dy * dy) * 2;
+          var fall = Math.max(0, 1 - r); fall = fall * fall * (3 - 2 * fall);
+          var a = Math.max(0, Math.min(1, (n * fall - 0.17) * 2.6));
+          var i = (y * N + x) * 4;
+          d[i] = 238; d[i + 1] = 230; d[i + 2] = 216; d[i + 3] = Math.round(a * 255);
+        }
+        px.putImageData(img, 0, 0); out.push(pc);
+      }
+      return out;
+    }
     function floorY() { return s.h * 0.86; }
     function scale() { return s.h / 420; }
 
@@ -382,8 +412,23 @@
           parts.push({ k: "conf", x: x, y: floorY(), vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: rand(0.0022, 0.0036), rot: rand(0, 6.28), vr: rand(-0.25, 0.25), w: rand(4, 9), h: rand(2, 4.5), c: CONF[(Math.random() * CONF.length) | 0], ph: rand(0, 6.28), foil: Math.random() < 0.35 });
         }
       },
-      smoke: function (n, high) {
-        for (var i = 0; i < n; i++) parts.push({ k: "smoke", x: rand(-0.1, 1.1) * s.w, y: floorY() - rand(0, high ? s.h * 0.35 : 22), vx: rand(-0.3, 0.3), vy: rand(-0.07, 0.02), life: 1, d: rand(0.0018, 0.0035), r: rand(36, 82) * s.w / 420 });
+      fog: function (x, dir, power) {          // a fog machine puff: pushed along the floor, then rolls and spreads
+        var u = s.w / 420;
+        parts.push({ k: "fog", layer: 2, x: x, y: floorY() - rand(4, 14) * u, vx: dir * rand(1.6, 3.4) * u * (power || 1), vy: rand(-0.1, 0.02),
+          size: rand(24, 40) * u, grow: rand(0.6, 1.0) * u, rot: rand(0, 6.28), vr: rand(-0.006, 0.006), life: 1, d: rand(0.0016, 0.0024),
+          amax: rand(0.11, 0.19), spr: (Math.random() * 5) | 0 });
+      },
+      wisp: function () {                       // thin curls lifting off the top of the fog
+        var u = s.w / 420;
+        parts.push({ k: "fog", layer: 1, x: rand(0.12, 0.88) * s.w, y: floorY() - rand(18, 40) * u, vx: rand(-0.25, 0.25) * u, vy: -rand(0.12, 0.3) * u,
+          size: rand(30, 56) * u, grow: rand(0.25, 0.45) * u, rot: rand(0, 6.28), vr: rand(-0.008, 0.008), life: 1, d: rand(0.0035, 0.005),
+          amax: rand(0.12, 0.2), spr: (Math.random() * 5) | 0, sway: rand(0, 6.28) });
+      },
+      haze: function () {                       // light haze hanging higher up, where the beams show
+        var u = s.w / 420;
+        parts.push({ k: "fog", layer: 0, x: rand(-0.1, 1.1) * s.w, y: rand(0.15, 0.6) * s.h, vx: rand(-0.18, 0.18) * u, vy: rand(-0.04, 0.02),
+          size: rand(120, 200) * u, grow: 0.1 * u, rot: rand(0, 6.28), vr: rand(-0.002, 0.002), life: 1, d: rand(0.0016, 0.0024),
+          amax: rand(0.07, 0.12), spr: (Math.random() * 5) | 0 });
       },
       rocket: function (x) {
         parts.push({ k: "rocket", x: (x || rand(0.2, 0.8)) * s.w, y: floorY(), vx: rand(-0.5, 0.5), vy: -rand(6.8, 8.2) * scale(), life: 1, d: 0, r: 1.5, burstAt: rand(0.1, 0.3) * s.h, type: (Math.random() * 3) | 0 });
@@ -440,14 +485,22 @@
         var c = t % 200;
         if (c === 1) { emit.confetti(s.w * 0.3, 200, -Math.PI / 2 + 0.25); emit.confetti(s.w * 0.7, 200, -Math.PI / 2 - 0.25); emit.vapour(s.w * 0.3, 8); emit.vapour(s.w * 0.7, 8); flash = 0.8; }
       },
-      smoke: function () { if (t % 3 === 0) emit.smoke(1, false); },
+      smoke: function () {
+        var c = t % 260, on = c < 190;                         // machines run in pulses
+        if (on && t % 2 === 0) { emit.fog(s.w * 0.06, 1, 1); emit.fog(s.w * 0.94, -1, 1); }
+        if (on && t % 5 === 0) { emit.fog(s.w * 0.06, 1, 0.6); emit.fog(s.w * 0.94, -1, 0.6); }
+        if (t % 7 === 0 && t > 60) emit.wisp();
+        if (t % 45 === 0) emit.haze();
+      },
       fireworks: function () {
         if (t % 42 === 1) emit.rocket();
         if (t % 126 === 64) { emit.rocket(0.3); emit.rocket(0.7); }
       },
       stage: function () {
         var c = t % 300, p = s.h * 0.024;
-        if (t % 5 === 0) emit.smoke(1, true);
+        if (t % 40 === 0) emit.haze();
+        if (t % 4 === 0) { emit.fog(s.w * 0.04, 1, 0.75); emit.fog(s.w * 0.96, -1, 0.75); }
+        if (t % 11 === 0 && t > 60) emit.wisp();
         if (c < 170) { emit.fountain(s.w * 0.1, p, 4, 0.45); emit.fountain(s.w * 0.9, p, 4, 0.45); }
         if (c > 60 && c < 150 && c % 2 === 0) { emit.fountain(s.w * 0.32, p * 0.8, 2, 0.35); emit.fountain(s.w * 0.68, p * 0.8, 2, 0.35); }
         if (c === 180) flash = 0.6;
@@ -469,7 +522,12 @@
         else if (p.k === "glint") { p.x += p.vx; p.y += p.vy; p.vy += 0.02; }
         else if (p.k === "vapour") { p.x += p.vx; p.y += p.vy; p.vy *= 0.94; p.r += p.grow; }
         else if (p.k === "conf") { p.vy += 0.075; p.vx *= 0.975; p.vy *= 0.975; if (p.vy > 0) { p.vy = Math.min(p.vy, 0.95); p.x += Math.sin(t * 0.06 + p.ph) * 0.7; } p.x += p.vx; p.y += p.vy; p.rot += p.vr; }
-        else if (p.k === "smoke") { p.x += p.vx; p.y += p.vy; p.r += 0.14; }
+        else if (p.k === "fog") {
+          p.vx *= 0.986; p.vy *= 0.992; p.x += p.vx; p.rot += p.vr; p.size += p.grow; p.grow *= 0.998;
+          if (p.layer === 1) p.x += Math.sin(t * 0.02 + p.sway) * 0.25;
+          p.y += p.vy;
+          if (p.layer === 2) p.y = Math.min(p.y, floorY() - p.size * 0.12);     // fog hugs the floor
+        }
         else if (p.k === "rocket") {
           p.x += p.vx; p.y += p.vy; p.vy += 0.045;
           if (t % 2 === 0) parts.push({ k: "spark", x: p.x, y: p.y, vx: rand(-0.3, 0.3), vy: rand(0.2, 0.8), life: 0.7, d: 0.035, r: 0.9, g: 0.02 });
@@ -493,13 +551,42 @@
       c.fillStyle = g; c.fillRect(0, fy - 70, s.w, s.h - fy + 70);
       c.fillStyle = "rgba(226,183,92,0.6)"; c.fillRect(s.w * 0.05, fy, s.w * 0.9, 1);
 
-      if (hazy[mode]) { c.globalCompositeOperation = "lighter"; beams(c, hazy[mode]); c.globalCompositeOperation = "source-over"; }
+      if (hazy[mode]) { c.globalCompositeOperation = "lighter"; beams(c, hazy[mode] * 0.45); c.globalCompositeOperation = "source-over"; }
 
-      // smoke & vapour
+      // smoke: drawn on its own layer, then lit by the beams and the floor light, then laid over the stage
+      var hasFog = false;
+      for (var fi = 0; fi < parts.length; fi++) if (parts[fi].k === "fog") { hasFog = true; break; }
+      if (hasFog) {
+        if (!puffs) puffs = makePuffs();
+        fctx.globalCompositeOperation = "source-over";
+        fctx.clearRect(0, 0, s.w, s.h);
+        for (var layer = 0; layer < 3; layer++) {
+          parts.forEach(function (p) {
+            if (p.k !== "fog" || p.layer !== layer) return;
+            var age = 1 - p.life, env = Math.min(1, age / 0.12) * Math.min(1, p.life / 0.45);
+            fctx.globalAlpha = env * p.amax * (mode === "stage" ? 0.8 : 1);
+            fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot);
+            fctx.drawImage(puffs[p.spr], -p.size / 2, -p.size / 2, p.size, p.size * (p.layer === 2 ? 0.72 : 1));
+            fctx.restore();
+          });
+        }
+        fctx.globalAlpha = 1;
+        fctx.globalCompositeOperation = "source-atop";             // light only where there is smoke
+        beams(fctx, 2.4);
+        var up = fctx.createLinearGradient(0, fy - s.h * 0.3, 0, fy);
+        up.addColorStop(0, "rgba(226,183,92,0)"); up.addColorStop(1, "rgba(240,190,100,0.16)");
+        fctx.fillStyle = up; fctx.fillRect(0, fy - s.h * 0.3, s.w, s.h * 0.3 + 2);
+        fctx.globalCompositeOperation = "destination-out";        // fade the smoke out just below the stage edge
+        var cut = fctx.createLinearGradient(0, fy - 4, 0, fy + 26);
+        cut.addColorStop(0, "rgba(0,0,0,0)"); cut.addColorStop(1, "rgba(0,0,0,1)");
+        fctx.fillStyle = cut; fctx.fillRect(0, fy - 4, s.w, s.h - fy + 4);
+        fctx.globalCompositeOperation = "source-over";
+        c.drawImage(fogCv, 0, 0, s.w, s.h);
+      }
+      // CO2 vapour
       parts.forEach(function (p) {
-        if (p.k !== "smoke" && p.k !== "vapour") return;
-        var a = p.k === "smoke" ? Math.min(1, (1 - p.life) * 4) * p.life * (mode === "stage" ? 0.13 : 0.18) : p.life * 0.3;
-        var col = p.k === "smoke" ? "240,222,190" : "240,236,228";
+        if (p.k !== "vapour") return;
+        var a = p.life * 0.3, col = "240,236,228";
         var rg = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
         rg.addColorStop(0, "rgba(" + col + "," + a.toFixed(3) + ")"); rg.addColorStop(1, "rgba(" + col + ",0)");
         c.fillStyle = rg; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
@@ -557,7 +644,7 @@
     }
     function still() {          // reduced motion: draw one settled frame
       parts = []; t = 0;
-      for (var i = 0; i < (mode === "confetti" ? 60 : mode === "fireworks" ? 95 : 70); i++) step();
+      for (var i = 0; i < (mode === "confetti" ? 60 : mode === "fireworks" ? 95 : mode === "smoke" || mode === "stage" ? 320 : 70); i++) step();
       flash = 0; draw();
     }
 
