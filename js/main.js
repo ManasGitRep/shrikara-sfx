@@ -67,8 +67,8 @@
      Positions spread across the whole sky (not just the edges) and
      away from recent bursts. Every phase is eased and time-based:
      the rocket decelerates as it climbs, the burst blooms out and
-     slows, droops gently and fades. Two slim fountains glow low at
-     the edges. ~10 s, then it stops. */
+     slows, droops gently and fades. Bursts shed fine twinkling glitter
+     that never settles on the logo, text or buttons. ~10 s, then it stops. */
   (function heroShow() {
     var cv = $("[data-fountains]");
     if (!cv || REDUCED) return;
@@ -78,10 +78,9 @@
     hero.insertBefore(bloom, cv);
 
     var cap = function () { return window.innerWidth < 900 ? 1.5 : 2; };
-    var s = sizeCanvas(cv, cap()), rockets = [], shells = [], sparks = [], queue = [], recent = [];
+    var s = sizeCanvas(cv, cap()), rockets = [], shells = [], sparks = [], glitter = [], queue = [], recent = [];
     var running = false, visible = true, last = 0, flash = 0;
-    var t0 = performance.now(), fountainEnd = t0 + 9000;
-    /* real firework colours */
+        /* real firework colours */
     var C = {
       red: [255, 72, 72], green: [96, 255, 128], blue: [104, 150, 255], purple: [192, 112, 255],
       pink: [255, 112, 200], orange: [255, 150, 52], gold: [255, 204, 100], silver: [236, 240, 255], cyan: [96, 228, 255]
@@ -161,11 +160,12 @@
       var z = 0.3 + 0.7 * Math.random();                     // depth: mostly mid and near, some far
       var spot = pickSpot(z);
       var roll = Math.random(), type, a, b;
-      if (roll < 0.30) { type = "peony"; a = b = pick(BRIGHT); }
-      else if (roll < 0.50) { type = "twotone"; a = pick(["silver", "gold"]); b = pick(BRIGHT); }
-      else if (roll < 0.66) { type = "change"; var ch = pick(CHANGES); a = ch[0]; b = ch[1]; }
-      else if (roll < 0.78) { type = "ring"; a = b = pick(BRIGHT); }
-      else if (roll < 0.90) { type = "willow"; a = b = "gold"; }
+      if (roll < 0.26) { type = "peony"; a = b = pick(BRIGHT); }
+      else if (roll < 0.44) { type = "twotone"; a = pick(["silver", "gold"]); b = pick(BRIGHT); }
+      else if (roll < 0.58) { type = "change"; var ch = pick(CHANGES); a = ch[0]; b = ch[1]; }
+      else if (roll < 0.68) { type = "ring"; a = b = pick(BRIGHT); }
+      else if (roll < 0.80) { type = "willow"; a = b = "gold"; }
+      else if (roll < 0.90) { type = "strobe"; a = b = pick(["gold", "silver"]); }
       else { type = "crackle"; a = b = "silver"; }
       rockets.push({ x0: spot.x + rand(-30, 30) * spot.z, y0: s.h + 6, x1: spot.x, y1: spot.y, born: now,
         dur: rand(1150, 1500), spot: spot, type: type, a: C[a], b: C[b], lastTrail: now });
@@ -183,8 +183,10 @@
         var dist = r.type === "ring" ? R * rand(0.95, 1.02) : R * Math.sqrt(rand(0.12, 1));
         stars.push({ dx: Math.cos(ang), dy: Math.sin(ang), d: dist, size: rand(0.9, 1.6) * (0.65 + 0.35 * z), tw: rand(0, 6.28), w: rand(0.88, 1.08), inner: dist < R * 0.55 });
       }
+      var h = hero.getBoundingClientRect(), keep = textRects(h), bt = boxOf(ctas, h);
+      keep.push({ l: bt.l - 10, r: bt.r + 10, t: bt.t - 10, b: bt.b + 10 });
       shells.push({ x: r.x1, y: r.y1, R: R, z: z, born: now, dur: dur, type: r.type, a: r.a, b: r.b, stars: stars,
-        glow: 0.72 + 0.28 * z });
+        glow: 0.72 + 0.28 * z, keep: keep });
       flash = Math.min(1, flash + 0.22 * z);
     }
     function starPos(sh, st, t) {
@@ -193,23 +195,16 @@
       return { x: sh.x + st.dx * st.d * e, y: sh.y + st.dy * st.d * e + droop };
     }
 
-    /* ---- side fountains (slim, low) ---- */
-    function fountains(now, dt) {
-      if (now > fountainEnd) return;
-      var k = Math.min(1, (now - t0 - 500) / 900, (fountainEnd - now) / 1500);
-      if (k <= 0) return;
-      var xs = mobile() ? [0.015, 0.985] : [0.025, 0.975], power = s.h * (mobile() ? 0.0098 : 0.0115);
-      xs.forEach(function (fx) {
-        var n = Math.round(((mobile() ? 1.2 : 2.4) * k + Math.random()) * dt);
-        for (var i = 0; i < n; i++) sparks.push({ x: s.w * fx + rand(-3, 3), y: s.h + 2, vx: rand(-0.3, 0.3), vy: -rand(0.8, 1) * power, life: 1, d: rand(0.012, 0.02), r: rand(0.6, 1.3), g: 0.09 });
-      });
-    }
+    var inKeep = function (sh, x, y) { return sh.keep.some(function (b) { return x > b.l && x < b.r && y > b.t && y < b.b; }); };
+    var flare = function (c, x, y, len, rgb, a) {                       // tiny four-point glint
+      c.strokeStyle = "rgba(" + rgb + "," + a.toFixed(3) + ")"; c.lineWidth = 0.6;
+      c.beginPath(); c.moveTo(x - len, y); c.lineTo(x + len, y); c.moveTo(x, y - len); c.lineTo(x, y + len); c.stroke();
+    };
 
     function tick(now) {
       if (!running) return;
       var dt = last ? Math.min(3, (now - last) / 16.667) : 1; last = now;
       while (queue.length && queue[0].at <= now) { queue.shift(); launch(now); }
-      fountains(now, dt);
       flash *= Math.pow(0.92, dt);
       bloom.style.opacity = Math.min(0.4, 0.4 * flash).toFixed(3);
 
@@ -256,6 +251,7 @@
           var st = sh.stars[j], p = starPos(sh, st, st0), q = starPos(sh, st, Math.max(0, st0 - tail));
           var a = alpha;
           if (sh.type === "crackle" && st0 > 0.45) a *= 0.4 + 0.6 * Math.abs(Math.sin(now * 0.025 + st.tw));
+          else if (sh.type === "strobe" && st0 > 0.28) a *= 0.15 + 0.85 * Math.pow(Math.abs(Math.sin(now * 0.016 + st.tw)), 6);
           else a *= 0.9 + 0.1 * Math.sin(now * 0.01 + st.tw);
           var rgb = sh.type === "twotone" && st.inner ? rgbA : rgbB;
           c.strokeStyle = "rgba(" + rgb + "," + (a * 0.45).toFixed(3) + ")"; c.lineWidth = st.size * 0.85;   // streak
@@ -264,10 +260,40 @@
           c.beginPath(); c.arc(p.x, p.y, st.size * 3.2, 0, 6.283); c.fill();
           c.fillStyle = "rgba(" + rgb + "," + a.toFixed(3) + ")";                                             // core
           c.beginPath(); c.arc(p.x, p.y, st.size * shrink, 0, 6.283); c.fill();
+          if (j % 4 === 0 && st0 > 0.08 && st0 < 0.7) {                                                   // the odd star glints
+            var gl = Math.pow(Math.max(0, Math.sin(now * 0.009 + st.tw * 3)), 10);
+            if (gl > 0.05) flare(c, p.x, p.y, st.size * (3 + 3 * sh.z), "255,248,230", a * 0.55 * gl);
+          }
+        }
+        /* glitter: fine twinkling dust shed by the stars as they hang, kept off the text and buttons */
+        if (st0 > 0.12 && st0 < 0.78 && glitter.length < (mobile() ? 260 : 520)) {
+          var rate = (sh.type === "willow" || sh.type === "strobe" || sh.type === "crackle" ? 2.6 : 1.4) * (0.5 + 0.5 * sh.z) * (mobile() ? 0.5 : 0.75) * dt;
+          var nG = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0);
+          for (var g2 = 0; g2 < nG; g2++) {
+            var gs = sh.stars[(Math.random() * sh.stars.length) | 0], gp = starPos(sh, gs, st0);
+            if (inKeep(sh, gp.x, gp.y)) continue;
+            var col = Math.random() < 0.55 ? "255,238,196" : (sh.type === "twotone" && gs.inner ? rgbA : rgbB);
+            glitter.push({ x: gp.x, y: gp.y, vx: rand(-0.12, 0.12), vy: rand(0.05, 0.3), life: 1, d: rand(0.011, 0.02),
+              r: rand(0.45, 1) * (0.6 + 0.4 * sh.z), rgb: col, ph: rand(0, 6.28), sp: rand(0.01, 0.022), sh: sh, k: alpha });
+          }
         }
       }
 
-      /* loose sparks: rocket trails and fountains */
+      /* glitter */
+      for (i = glitter.length - 1; i >= 0; i--) {
+        var gt = glitter[i];
+        gt.vy += 0.004 * dt; gt.vx *= Math.pow(0.985, dt);
+        gt.x += gt.vx * dt; gt.y += gt.vy * dt; gt.life -= gt.d * dt;
+        if (gt.life <= 0) { glitter.splice(i, 1); continue; }
+        if (inKeep(gt.sh, gt.x, gt.y)) { gt.life -= 0.08 * dt; continue; }        // drifting onto text: let it go out
+        var tw = Math.pow(0.5 + 0.5 * Math.sin(now * gt.sp + gt.ph), 3), ga = gt.life * tw * 0.9 * gt.k;
+        if (ga < 0.02) continue;
+        c.fillStyle = "rgba(" + gt.rgb + "," + ga.toFixed(3) + ")";
+        c.beginPath(); c.arc(gt.x, gt.y, gt.r, 0, 6.283); c.fill();
+        if (tw > 0.8 && gt.r > 0.75) flare(c, gt.x, gt.y, gt.r * 4, gt.rgb, ga * 0.45);
+      }
+
+      /* loose sparks: rocket trails */
       for (i = sparks.length - 1; i >= 0; i--) {
         var sp = sparks[i];
         sp.vy += sp.g * dt; sp.vx *= Math.pow(0.99, dt);
@@ -277,7 +303,7 @@
         c.beginPath(); c.moveTo(sp.x, sp.y); c.lineTo(sp.x - sp.vx * 2, sp.y - sp.vy * 2); c.stroke();
       }
 
-      if (!queue.length && !rockets.length && !shells.length && !sparks.length && now > fountainEnd && flash < 0.01) {
+      if (!queue.length && !rockets.length && !shells.length && !sparks.length && !glitter.length && flash < 0.01) {
         running = false; last = 0; c.clearRect(0, 0, s.w, s.h); bloom.style.opacity = "0"; return;
       }
       requestAnimationFrame(tick);
@@ -357,7 +383,7 @@
     var fig = $("[data-stage]"), cv = $("[data-stage-canvas]"), label = $("[data-stage-label]"),
         note = $("[data-stage-note]"), photo = $("[data-stage-photo]"), home = $("[data-stage-home]");
     if (!fig) return null;
-    var s, mode = "pyro", parts = [], running = false, visible = false, t = 0, flash = 0, MAX = 2600;
+    var s, mode = "pyro", parts = [], glitN = 0, running = false, visible = false, t = 0, flash = 0, MAX = 2600;
     var GOLDS = ["#e2b75c", "#f6e3b0", "#c9973f", "#fff3d1", "#a8742a"], CONF = ["#e2b75c", "#f3e6c4", "#c9973f", "#7a2a2c", "#fff6dc", "#b8862f"];
 
     /* smoke: an offscreen layer (so stage light can shine through it) and puff textures */
@@ -396,8 +422,13 @@
 
     var emit = {
       fountain: function (x, power, n, spread, life) {
-        if (parts.length > MAX) return;
+        if (parts.length - glitN > MAX) return;
         for (var i = 0; i < n; i++) parts.push({ k: "spark", x: x + rand(-2.5, 2.5), y: floorY(), vx: rand(-spread, spread), vy: -rand(0.85, 1) * power, life: 1, d: rand(0.007, 0.014) / (life || 1), r: rand(0.7, 1.8), g: 0.075 });
+      },
+      glitter: function (x, y, gold) {          // fine twinkling dust that hangs and drifts down
+        if (glitN > 240) return;              // its own small budget, so the effects themselves never go short
+        glitN++;
+        parts.push({ k: "glit", x: x, y: y, vx: rand(-0.12, 0.12), vy: rand(0.05, 0.28), life: 1, d: rand(0.012, 0.022), r: rand(0.5, 1.05), tw: rand(0, 6.28), sp: rand(0.12, 0.26), gold: gold });
       },
       crackle: function (x, y, n) {
         for (var i = 0; i < n; i++) parts.push({ k: "glint", x: x + rand(-14, 14), y: y + rand(-14, 14), vx: rand(-0.8, 0.8), vy: rand(-0.8, 0.4), life: 1, d: rand(0.03, 0.06), r: rand(0.6, 1.3), tw: rand(0, 6.28) });
@@ -438,7 +469,7 @@
         for (var i = 0; i < n; i++) {
           var a = (i / n) * 6.283 + rand(-0.06, 0.06), v = rand(0.7, 1) * sp;
           parts.push({ k: "star", x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1,
-            d: type === 1 ? rand(0.005, 0.008) : rand(0.009, 0.014), r: type === 1 ? 1 : 1.5, hue: type === 2 ? "white" : "gold", g: type === 1 ? 0.045 : 0.03, trail: type === 1 });
+            d: type === 1 ? rand(0.005, 0.008) : rand(0.009, 0.014), r: type === 1 ? 1 : 1.5, hue: type === 2 ? "white" : "gold", g: type === 1 ? 0.045 : 0.03, trail: type === 1, tw: rand(0, 6.28) });
         }
         if (type === 2) for (var j = 0; j < 40; j++) emit.crackle(x + rand(-50, 50), y + rand(-50, 50), 1);
         flash = Math.min(1, flash + 0.75);
@@ -579,8 +610,15 @@
         var p = parts[i];
         if (p.k === "spark" || p.k === "star") {
           p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.995;
-          if (p.k === "star") { p.vx *= 0.982; p.vy *= 0.982; if (p.trail && t % 3 === 0 && p.life > 0.3) parts.push({ k: "spark", x: p.x, y: p.y, vx: 0, vy: 0.3, life: p.life * 0.5, d: 0.04, r: 0.7, g: 0.01 }); }
+          if (p.k === "star") {
+            p.vx *= 0.982; p.vy *= 0.982;
+            if (p.trail && t % 3 === 0 && p.life > 0.3) parts.push({ k: "spark", x: p.x, y: p.y, vx: 0, vy: 0.3, life: p.life * 0.5, d: 0.04, r: 0.7, g: 0.01 });
+            if (p.life > 0.2 && p.life < 0.85 && Math.random() < 0.06) emit.glitter(p.x, p.y, p.hue === "gold");
+          } else if (p.g > 0.05 && (mode === "pyro" || mode === "sparkular") && p.y < s.h * 0.4 && Math.random() < 0.02) {
+            emit.glitter(p.x + rand(-6, 6), p.y, true);   // sparks shed a little glitter high up the fountain
+          }
         }
+        else if (p.k === "glit") { p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.vy += 0.004; }
         else if (p.k === "glint") { p.x += p.vx; p.y += p.vy; p.vy += 0.02; }
         else if (p.k === "vapour") { p.x += p.vx; p.y += p.vy; p.vy *= 0.94; p.r += p.grow; }
         else if (p.k === "conf") { p.vy += 0.075; p.vx *= 0.975; p.vy *= 0.975; if (p.vy > 0) { p.vy = Math.min(p.vy, 0.95); p.x += Math.sin(t * 0.06 + p.ph) * 0.7; } p.x += p.vx; p.y += p.vy; p.rot += p.vr; }
@@ -602,7 +640,7 @@
           if (p.y <= p.burstAt || p.vy >= 0) { emit.shell(p.x, p.y, p.type); p.life = 0; }
         }
         p.life -= p.d;
-        if (p.life <= 0 || p.y > s.h + 20 || (p.k === "spark" && p.y > floorY() + 1 && p.vy > 0)) parts.splice(i, 1);
+        if (p.life <= 0 || p.y > s.h + 20 || (p.k === "spark" && p.y > floorY() + 1 && p.vy > 0)) { if (p.k === "glit") glitN--; parts.splice(i, 1); }
       }
       flash *= 0.9;
     }
@@ -728,6 +766,20 @@
           c.fillStyle = p.hue === "gold" ? sparkColor(p.life, p.life * 0.15) : "rgba(255,248,230," + (p.life * 0.15) + ")";
           c.beginPath(); c.arc(p.x, p.y, p.r * 3.2, 0, 6.283); c.fill();
           c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, p.r * (0.5 + p.life), 0, 6.283); c.fill();
+          if (p.life > 0.3 && Math.sin(t * 0.13 + p.tw) > 0.96) {                 // the odd star glints
+            var gl = p.r * 4.5; c.strokeStyle = "rgba(255,250,236," + (p.life * 0.5).toFixed(3) + ")"; c.lineWidth = 0.6;
+            c.beginPath(); c.moveTo(p.x - gl, p.y); c.lineTo(p.x + gl, p.y); c.moveTo(p.x, p.y - gl); c.lineTo(p.x, p.y + gl); c.stroke();
+          }
+        } else if (p.k === "glit") {
+          var tw = Math.pow(0.5 + 0.5 * Math.sin(t * p.sp + p.tw), 3), ga = p.life * tw * 0.9;
+          if (ga > 0.02) {
+            var gc = p.gold ? "255,226,160" : "250,248,255";
+            c.fillStyle = "rgba(" + gc + "," + ga.toFixed(3) + ")"; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
+            if (tw > 0.8 && p.r > 0.8) {
+              var fl2 = p.r * 4; c.strokeStyle = "rgba(" + gc + "," + (ga * 0.45).toFixed(3) + ")"; c.lineWidth = 0.6;
+              c.beginPath(); c.moveTo(p.x - fl2, p.y); c.lineTo(p.x + fl2, p.y); c.moveTo(p.x, p.y - fl2); c.lineTo(p.x, p.y + fl2); c.stroke();
+            }
+          }
         } else if (p.k === "glint") {
           var a = p.life * (0.4 + 0.6 * Math.abs(Math.sin(t * 0.5 + p.tw)));
           c.fillStyle = "rgba(255,252,240," + a + ")"; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
@@ -755,7 +807,7 @@
       if (!should) running = false;
     }
     function still() {          // reduced motion: draw one settled frame
-      parts = []; t = 0;
+      parts = []; glitN = 0; t = 0;
       for (var i = 0; i < (mode === "confetti" ? 60 : mode === "fireworks" ? 95 : mode === "smoke" || mode === "stage" ? 320 : mode === "flame" ? 190 : 70); i++) step();
       flash = 0; draw();
     }
@@ -767,7 +819,7 @@
 
     return {
       set: function (key, name, photoSrc) {
-        mode = modes[key] ? key : "pyro"; parts = []; t = 0; flash = 0;
+        mode = modes[key] ? key : "pyro"; parts = []; glitN = 0; t = 0; flash = 0;
         label.textContent = name;
         if (photoSrc) { photo.src = photoSrc; photo.alt = name; photo.hidden = false; cv.hidden = true; note.textContent = ""; }
         else { photo.hidden = true; cv.hidden = false; note.textContent = "Illustration"; }
