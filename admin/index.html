@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Review Approvals · Shrikara SFX</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="/assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Figtree:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/styles.css?v=20261217f">
+  <style>
+    body { min-height: 100vh; }
+    .admin { max-width: 980px; margin: 0 auto; padding: 48px max(20px, env(safe-area-inset-right)) 80px max(20px, env(safe-area-inset-left)); display: grid; gap: 28px; }
+    .admin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line-soft); padding-bottom: 20px; }
+    .admin-head h1 { font-size: var(--fs-lg); color: var(--gold); }
+    .admin-head img { width: 52px; height: 52px; }
+    .admin-brand { display: flex; align-items: center; gap: 14px; }
+    .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .admin-tabs button { background: none; border: 1px solid var(--line-soft); color: var(--muted); padding: 10px 14px; cursor: pointer; font: 500 var(--fs-xs)/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+    .admin-tabs button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+    .admin-list { display: grid; gap: 16px; }
+    .admin-item { border: 1px solid var(--line-soft); background: var(--bg-2); padding: 22px; display: grid; gap: 12px; }
+    .admin-item header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
+    .admin-item header b { font-size: 1.05rem; }
+    .admin-item .meta { color: var(--muted); font-size: var(--fs-sm); }
+    .admin-item .stars { color: var(--gold); letter-spacing: .1em; }
+    .admin-item p.text { color: var(--text); opacity: .9; white-space: pre-wrap; }
+    .admin-item .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tag { font: 500 10px/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; padding: 6px 8px; border: 1px solid var(--line); color: var(--gold); }
+    .tag.pending { color: #f0c36a; } .tag.hidden { color: var(--muted); border-color: var(--line-soft); }
+    .btn-danger { border: 1px solid var(--error); color: var(--error); background: none; }
+    .btn-danger:hover { background: var(--error); color: var(--on-gold); }
+    .admin-msg { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="admin">
+    <div class="admin-head">
+      <div class="admin-brand"><img src="/assets/img/logo.png" alt="Shrikara SFX"><h1>Review approvals</h1></div>
+      <div data-admin-user></div>
+    </div>
+    <p class="admin-msg" data-admin-msg>Loading…</p>
+    <div data-admin-signin hidden><button class="btn btn-gold" type="button" data-admin-google>Sign in with Google</button></div>
+    <div class="admin-tabs" data-admin-tabs hidden>
+      <button type="button" data-filter="pending" aria-pressed="true">Pending</button>
+      <button type="button" data-filter="approved" aria-pressed="false">Approved</button>
+      <button type="button" data-filter="hidden" aria-pressed="false">Hidden</button>
+    </div>
+    <div class="admin-list" data-admin-list></div>
+  </main>
+  <script src="/js/config.js?v=20261217f"></script>
+  <script src="/js/admin.js?v=20261217f" type="module"></script>
+</body>
+</html>

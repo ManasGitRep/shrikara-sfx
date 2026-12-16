@@ -20,8 +20,8 @@
 
   <link rel="preload" as="image" href="assets/img/satin-hero.jpg" media="(min-width: 721px)">
   <link rel="preload" as="image" href="assets/img/satin-hero-mobile.jpg" media="(max-width: 720px)">
-  <link rel="stylesheet" href="css/styles.css?v=20261217e">
-  <link rel="stylesheet" href="css/motion.css?v=20261217e">
+  <link rel="stylesheet" href="css/styles.css?v=20261217f">
+  <link rel="stylesheet" href="css/motion.css?v=20261217f">
   <script>
     /* Enable animations only when scripts run; if they fail to start, show everything. */
     var de = document.documentElement;
@@ -80,6 +80,7 @@
         <li><a href="#effects">Services</a></li>
         <li><a href="#occasions">Occasions</a></li>
         <li><a href="#work">Our Work</a></li>
+        <li data-reviews-link hidden><a href="#reviews">Reviews</a></li>
         <li><a href="#location">Location</a></li>
       </ul>
       <p class="mobile-menu-foot">
@@ -488,6 +489,33 @@
 
     <div class="ornament-rule is-plain" aria-hidden="true"><span class="orn-line orn-l"></span><svg class="orn-mark" viewBox="0 0 40 16" focusable="false"><path class="orn-draw" pathLength="1" d="M20 1 L27 8 L20 15 L13 8 Z"/><path class="orn-draw" pathLength="1" d="M2 8 H11 M29 8 H38"/><circle class="orn-dot" cx="20" cy="8" r="1.6"/></svg><span class="orn-line orn-r"></span></div>
 
+    <!-- ============ REVIEWS ============ -->
+    <!-- Shown by js/reviews.js once the reviews service is set up in js/config.js. Only approved reviews appear. -->
+    <div class="reviews-block" data-reviews-block hidden>
+    <section class="section reviews" id="reviews" aria-labelledby="reviews-title">
+      <header class="section-head">
+        <p class="eyebrow">Reviews</p>
+        <h2 id="reviews-title">Kind words from our celebrations</h2>
+        <p class="reviews-summary" data-reviews-summary hidden>
+          <span class="reviews-summary-stars" aria-hidden="true" data-summary-stars></span>
+          <span><b data-reviews-avg>5.0</b> out of 5 <span class="sep" aria-hidden="true">·</span> <span data-reviews-count>0</span></span>
+        </p>
+      </header>
+
+      <div class="reviews-marquee" data-reviews-marquee hidden>
+        <ul class="reviews-track" data-reviews-track aria-label="Customer reviews"></ul>
+      </div>
+      <p class="reviews-empty" data-reviews-empty hidden>No reviews yet. Be the first to share how your celebration felt.</p>
+
+      <div class="reviews-actions">
+        <button class="btn btn-outline" type="button" data-review-open>Write a review</button>
+        <p class="reviews-note">Reviews come from verified Google accounts and appear after approval.</p>
+      </div>
+    </section>
+
+    <div class="ornament-rule is-plain" aria-hidden="true"><span class="orn-line orn-l"></span><svg class="orn-mark" viewBox="0 0 40 16" focusable="false"><path class="orn-draw" pathLength="1" d="M20 1 L27 8 L20 15 L13 8 Z"/><path class="orn-draw" pathLength="1" d="M2 8 H11 M29 8 H38"/><circle class="orn-dot" cx="20" cy="8" r="1.6"/></svg><span class="orn-line orn-r"></span></div>
+    </div>
+
     <!-- ============ LOCATION ============ -->
     <section class="section location" id="location" aria-labelledby="location-title">
       <div class="location-grid">
@@ -571,6 +599,71 @@
     Enquire on WhatsApp
   </a>
 
+  <dialog class="review-dialog" data-review-dialog aria-labelledby="review-dialog-title">
+    <button class="lightbox-close" type="button" data-review-close aria-label="Close">×</button>
+    <div class="review-dialog-body">
+      <p class="eyebrow">Write a review</p>
+      <h2 id="review-dialog-title">Share your experience</h2>
+
+      <div class="review-step" data-review-step="signin">
+        <p>To keep every review genuine, please continue with your Google account. We only show the name you choose; your email stays private.</p>
+        <button class="btn btn-gold" type="button" data-review-google>
+          <svg class="wa-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3ZM12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Zm-5.6-8a6 6 0 0 1 0-3.9V7.5H3.1a10 10 0 0 0 0 9ZM12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6A6 6 0 0 1 12 5.9Z"/></svg>
+          Continue with Google
+        </button>
+        <p class="form-status" role="status" aria-live="polite" data-review-signin-status></p>
+      </div>
+
+      <form class="enquiry review-form" data-review-step="form" hidden novalidate>
+        <p class="review-account">Signed in as <b data-review-account></b> <button type="button" class="link-small" data-review-signout>Use another account</button></p>
+        <p class="form-error-summary" role="alert" hidden data-review-errors></p>
+
+        <div class="field">
+          <label for="r-name">Your name <span class="req" aria-hidden="true">*</span></label>
+          <input id="r-name" name="name" type="text" maxlength="60" autocomplete="name" required aria-describedby="re-name">
+          <p class="field-error" id="re-name" hidden></p>
+        </div>
+
+        <fieldset class="field">
+          <legend>Your rating <span class="req" aria-hidden="true">*</span></legend>
+          <div class="star-input" data-star-input>
+            <input type="radio" name="rating" id="r-5" value="5"><label for="r-5" title="5 stars"><span class="sr-only">5 stars</span>★</label>
+            <input type="radio" name="rating" id="r-4" value="4"><label for="r-4" title="4 stars"><span class="sr-only">4 stars</span>★</label>
+            <input type="radio" name="rating" id="r-3" value="3"><label for="r-3" title="3 stars"><span class="sr-only">3 stars</span>★</label>
+            <input type="radio" name="rating" id="r-2" value="2"><label for="r-2" title="2 stars"><span class="sr-only">2 stars</span>★</label>
+            <input type="radio" name="rating" id="r-1" value="1"><label for="r-1" title="1 star"><span class="sr-only">1 star</span>★</label>
+          </div>
+          <p class="field-error" id="re-rating" hidden></p>
+        </fieldset>
+
+        <div class="field">
+          <label for="r-event">Your event <span class="opt">(optional)</span></label>
+          <select id="r-event" name="event">
+            <option value="">Select</option>
+            <option>Wedding</option><option>Grand Entry</option><option>Birthday</option><option>Anniversary</option>
+            <option>Corporate Event</option><option>Concert / Live Show</option><option>Other</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="r-text">Your review <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="r-text" name="text" rows="5" minlength="20" maxlength="600" required aria-describedby="re-text r-count" placeholder="What was the moment like? How did the team do?"></textarea>
+          <p class="field-hint" id="r-count" data-review-count>0 / 600</p>
+          <p class="field-error" id="re-text" hidden></p>
+        </div>
+
+        <button class="btn btn-gold btn-block" type="submit" data-review-submit>Submit for approval</button>
+        <p class="form-status" role="status" aria-live="polite" data-review-status></p>
+      </form>
+
+      <div class="review-step review-done" data-review-step="done" hidden>
+        <p class="review-done-mark" aria-hidden="true">★</p>
+        <p data-review-done-text>Thank you! Your review has been sent and will appear on the website once it is approved.</p>
+        <button class="btn btn-outline" type="button" data-review-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="lightbox" data-lightbox aria-label="Media viewer">
     <button class="lightbox-close" type="button" data-lightbox-close aria-label="Close">×</button>
     <div class="lightbox-body" data-lightbox-body></div>
@@ -578,9 +671,10 @@
 
   <canvas class="burst-layer" data-burst aria-hidden="true"></canvas>
 
-  <script src="js/config.js?v=20261217e"></script>
-  <script src="js/main.js?v=20261217e" defer></script>
-  <script src="js/motion.js?v=20261217e" defer></script>
-  <script src="js/enquiry.js?v=20261217e" defer></script>
+  <script src="js/config.js?v=20261217f"></script>
+  <script src="js/main.js?v=20261217f" defer></script>
+  <script src="js/motion.js?v=20261217f" defer></script>
+  <script src="js/enquiry.js?v=20261217f" defer></script>
+  <script src="js/reviews.js?v=20261217f" type="module"></script>
 </body>
 </html>

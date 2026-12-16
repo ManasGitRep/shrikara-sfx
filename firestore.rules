@@ -1,0 +1,40 @@
+rules_version = '2';
+// Shrikara SFX reviews. Paste into Firebase console → Firestore Database → Rules,
+// replace ADMIN_EMAIL with the Google account that approves reviews, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['ADMIN_EMAIL@gmail.com'];
+    }
+
+    match /reviews/{uid} {
+      // Everyone sees approved reviews; a reviewer sees their own; the admin sees all.
+      allow read: if resource.data.status == 'approved'
+                  || isAdmin()
+                  || (request.auth != null && request.auth.uid == uid);
+
+      // A signed-in Google account can create one review (document id = its own uid), always as pending.
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'rating', 'text', 'event', 'status', 'createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 20 && request.resource.data.text.size() <= 600
+        && request.resource.data.event is string && request.resource.data.event.size() <= 40
+        && request.resource.data.createdAt == request.time;
+
+      // Only the admin can approve or hide (status) and delete.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'hidden'];
+      allow delete: if isAdmin();
+    }
+  }
+}

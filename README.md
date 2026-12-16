@@ -94,6 +94,29 @@ Visitors click or tap a photo or video to open it full size. Gallery frames are 
 
 "Enquire for this" and "Plan a wedding" links pre-fill the matching effect or event type.
 
+## Customer reviews (Firebase, free plan)
+
+Reviews are written by real people signed in with their Google account (one review per account).
+Every new review is saved as **pending** and only shows on the website after you approve it on
+`/admin`. The Reviews section stays hidden until the steps below are done.
+
+1. Go to https://console.firebase.google.com → **Add project** (Google Analytics not needed).
+2. **Build → Authentication → Get started → Sign-in method → Google → Enable** (pick a support email) → Save.
+3. **Authentication → Settings → Authorized domains → Add domain**: `shrikara-sfx.vercel.app`
+   (and the client's own domain later, if one is connected).
+4. **Build → Firestore Database → Create database** → Production mode → location `asia-south1 (Mumbai)`.
+5. **Firestore → Rules**: paste the contents of `firestore.rules`, replace `ADMIN_EMAIL@gmail.com`
+   with the Gmail that will approve reviews, then **Publish**.
+6. **Project settings (gear) → Your apps → Web (</>)** → register the app → copy `apiKey`,
+   `authDomain`, `projectId` and `appId` into `reviews.firebase` in `js/config.js`, and put the same
+   approver Gmail in `reviews.adminEmails`. (These Firebase web keys are meant to be public; the
+   rules in step 5 are what protect the data.)
+7. Bump the `?v=` tags, push, and open `https://shrikara-sfx.vercel.app/admin` to approve, hide or delete reviews.
+
+Notes: names and review text are shown as plain text; the stars, average and count are worked out
+from approved reviews only; with 3 or more approved reviews the cards loop endlessly and pause on
+hover (or touch on phones); visitors who prefer reduced motion get a plain scrolling row instead.
+
 ## Accessibility and performance notes
 
 - Keyboard: there's a skip link and visible focus. Effects respond to arrow keys and the gallery to arrow keys or buttons. The menu closes with Esc.

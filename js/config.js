@@ -26,5 +26,20 @@ window.SHRIKARA = {
      Example: ["Under ₹25,000", "₹25,000 – ₹50,000", "₹50,000 – ₹1,00,000", "Above ₹1,00,000"] */
   budgetRanges: [],
 
-  instagram: "https://www.instagram.com/shrikara_sfx/"
+  instagram: "https://www.instagram.com/shrikara_sfx/",
+
+  /* Reviews (Firebase). Paste the web app config from the Firebase console
+     (Project settings → Your apps → Web app → Config). Until apiKey and
+     projectId are filled in, the reviews section stays hidden.
+     adminEmails: the Google accounts allowed to approve reviews on /admin
+     (must match the email in firestore.rules). */
+  reviews: {
+    firebase: {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      appId: ""
+    },
+    adminEmails: []
+  }
 };
